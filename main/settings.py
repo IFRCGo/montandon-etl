@@ -443,15 +443,15 @@ else:
     MEDIA_ROOT = env("DJANGO_MEDIA_ROOT")
 
 # CORS
-if not env("DJANGO_CORS_ORIGIN_REGEX_WHITELIST"):
-    CORS_ORIGIN_ALLOW_ALL = True
-else:
-    # Example ^https://[\w-]+\.mapswipe\.org$
-    CORS_ORIGIN_REGEX_WHITELIST = env("DJANGO_CORS_ORIGIN_REGEX_WHITELIST")
-
-
+CORS_ALLOWED_ORIGINS = env.list(
+    "CORS_ALLOWED_ORIGINS",
+    default=[
+        "http://localhost:3091",
+        "http://127.0.0.1:3091",
+    ],
+)
 CORS_ALLOW_CREDENTIALS = True
-CORS_URLS_REGEX = r"(^/media/.*$)|(^/graphql/$)"
+CORS_URLS_REGEX = r"^/.*$"
 CORS_ALLOW_METHODS = (
     "DELETE",
     "GET",
