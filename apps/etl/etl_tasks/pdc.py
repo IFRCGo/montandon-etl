@@ -54,6 +54,7 @@ def extract_and_transform_pdc_latest_data():
                     Restriction(searchType="GREATER_THAN", createDate=str(int(start_date.timestamp() * 1000))),  # type: ignore
                     Restriction(searchType="EQUALS", typeId=event),  # type: ignore
                     Restriction(searchType="LESS_THAN", createDate=str(int(end_date.timestamp() * 1000))),  # type: ignore
+                    Restriction(searchType="EQUALS", categoryId="EVENT"),
                 ]
             ],
         )
@@ -83,6 +84,7 @@ def extract_and_transform_historical_pdc_data(
                     Restriction(searchType="GREATER_THAN", createDate=str(int(pdc_start_date.timestamp() * 1000))),  # type: ignore
                     Restriction(searchType="EQUALS", typeId=event),  # type: ignore
                     Restriction(searchType="LESS_THAN", createDate=str(int(pdc_end_date.timestamp() * 1000))),
+                    Restriction(searchType="EQUALS", categoryId="EVENT"),
                 ]
             ],
         )
