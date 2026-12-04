@@ -60,7 +60,12 @@ class RawExtractiondatatype:
     @strawberry.field
     @sync_to_async
     def filesize(self, info: Info) -> float:
-        return round(len(self.resp_data) / 1024, 2) if self.resp_data else 0
+        if not self.resp_data:
+            return 0
+        try:
+            return round(len(self.resp_data) / 1024, 2)
+        except FileNotFoundError:
+            return 0
 
 
 @strawberry_django.type(Transform)
