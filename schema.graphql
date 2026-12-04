@@ -306,6 +306,7 @@ type Query {
   pystac(pk: ID!): RawPystacdatatype! @isAuthenticated
   pystacs(pagination: OffsetPaginationInput, filters: PystacDataFilter, order: PystacOrder): RawPystacdatatypeOffsetPaginated! @isAuthenticated
   extractionoftraceid: ETLWithTraceID! @isAuthenticated
+  queueStats: QueueStats! @isAuthenticated
   statusCountExtraction: [StatusCountExtraction!]!
   statusSourceCountsExtraction: [StatusSourceCountExtraction!]!
   validationStatusSourceCounts: [ValStatusSourceCount!]!
@@ -322,6 +323,34 @@ type Query {
   users(pagination: OffsetPaginationInput, filters: UserFilter, order: UserOrder): UserTypeOffsetPaginated! @isAuthenticated
   me: UserMeType
   enums: AppEnumCollection!
+}
+
+type QueueHistorySample {
+  timestamp: DateTime!
+  ready: Int!
+  unacknowledged: Int!
+  publishRate: Float
+  ackRate: Float
+}
+
+type QueueStat {
+  name: String!
+  exists: Boolean!
+  messagesReady: Int!
+  messagesUnacknowledged: Int!
+  consumers: Int!
+  publishRate: Float!
+  ackRate: Float!
+  publishedInWindow: Int!
+  ackedInWindow: Int!
+  history: [QueueHistorySample!]!
+}
+
+type QueueStats {
+  fetchedAt: DateTime!
+  windowSeconds: Int!
+  error: String
+  queues: [QueueStat!]!
 }
 
 type RawExtractiondatatype {
@@ -419,6 +448,7 @@ type StatusCountExtraction {
   successCount: Int!
   failedCount: Int!
   pendingCount: Int!
+  onRetryCount: Int!
 }
 
 type StatusCountTransform {
@@ -426,6 +456,7 @@ type StatusCountTransform {
   successCount: Int!
   failedCount: Int!
   pendingCount: Int!
+  onRetryCount: Int!
 }
 
 type StatusSourceCountExtraction {
@@ -434,6 +465,7 @@ type StatusSourceCountExtraction {
   successCount: Int!
   failedCount: Int!
   pendingCount: Int!
+  onRetryCount: Int!
 }
 
 type StatusSourceCountPyStac {
@@ -457,6 +489,7 @@ type StatusSourceCountTransform {
   successCount: Int!
   failedCount: Int!
   pendingCount: Int!
+  onRetryCount: Int!
 }
 
 input StrFilterLookup {

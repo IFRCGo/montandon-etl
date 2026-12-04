@@ -12,11 +12,13 @@ from strawberry_django.permissions import IsAuthenticated
 from apps.etl.filters import ExtractionDataFilter, PystacDataFilter, TransformDataFilter
 from apps.etl.models import ExtractionData, PyStacLoadData, Status, Transform
 from apps.etl.orders import ExtractionOrder, PystacOrder, TransformOrder
+from apps.etl.queue_stats import get_queue_stats
 from apps.etl.types import (
     CountbytraceID,
     ETLWithTraceID,
     ItemsbySource,
     ItemTypeSourceStatusSummary,
+    QueueStats,
     RawExtractiondatatype,
     RawPystacdatatype,
     RawTransformdatatype,
@@ -63,6 +65,10 @@ class Query:
 
     extractionoftraceid: ETLWithTraceID = strawberry_django.field(extensions=[IsAuthenticated()])
 
+    @strawberry_django.field(extensions=[IsAuthenticated()])
+    async def queue_stats(self, info: Info) -> QueueStats:
+        return await sync_to_async(get_queue_stats)()
+
     @strawberry.field()
     async def status_count_extraction(self, info: Info) -> list[StatusCountExtraction]:
         query_total_count = await sync_to_async(
@@ -71,6 +77,7 @@ class Query:
                 success_count=Count("id", filter=Q(status=Status.SUCCESS)),
                 failed_count=Count("id", filter=Q(status=Status.FAILED)),
                 pending_count=Count("id", filter=Q(status=Status.PENDING)),
+                on_retry_count=Count("id", filter=Q(status=Status.ON_RETRY)),
             )
         )()
 
@@ -80,6 +87,7 @@ class Query:
                 success_count=query_total_count["success_count"],
                 failed_count=query_total_count["failed_count"],
                 pending_count=query_total_count["pending_count"],
+                on_retry_count=query_total_count["on_retry_count"],
             )
         ]
 
@@ -93,6 +101,7 @@ class Query:
                 success_count=Count("id", filter=Q(status=Status.SUCCESS)),
                 failed_count=Count("id", filter=Q(status=Status.FAILED)),
                 pending_count=Count("id", filter=Q(status=Status.PENDING)),
+                on_retry_count=Count("id", filter=Q(status=Status.ON_RETRY)),
             )
         )
         results = await sync_to_async(list)(query_countby_status_source)
@@ -104,6 +113,7 @@ class Query:
                 success_count=item["success_count"],
                 failed_count=item["failed_count"],
                 pending_count=item["pending_count"],
+                on_retry_count=item["on_retry_count"],
             )
             for item in results
         ]
@@ -180,6 +190,7 @@ class Query:
                 success_count=Count("id", filter=Q(status=Status.SUCCESS)),
                 failed_count=Count("id", filter=Q(status=Status.FAILED)),
                 pending_count=Count("id", filter=Q(status=Status.PENDING)),
+                on_retry_count=Count("id", filter=Q(status=Status.ON_RETRY)),
             )
         )()
 
@@ -189,6 +200,7 @@ class Query:
                 success_count=query_total_count["success_count"],
                 failed_count=query_total_count["failed_count"],
                 pending_count=query_total_count["pending_count"],
+                on_retry_count=query_total_count["on_retry_count"],
             )
         ]
 
@@ -202,6 +214,7 @@ class Query:
                 success_count=Count("id", filter=Q(status=Status.SUCCESS)),
                 failed_count=Count("id", filter=Q(status=Status.FAILED)),
                 pending_count=Count("id", filter=Q(status=Status.PENDING)),
+                on_retry_count=Count("id", filter=Q(status=Status.ON_RETRY)),
             )
         )
         results = await sync_to_async(list)(query_countby_status_source)
@@ -213,6 +226,7 @@ class Query:
                 success_count=item["success_count"],
                 failed_count=item["failed_count"],
                 pending_count=item["pending_count"],
+                on_retry_count=item["on_retry_count"],
             )
             for item in results
         ]

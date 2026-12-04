@@ -1,3 +1,4 @@
+import datetime
 from typing import Optional
 
 import strawberry
@@ -110,6 +111,7 @@ class StatusCountExtraction(ExtractionDataQuerysetMixin):
     success_count: int
     failed_count: int
     pending_count: int
+    on_retry_count: int
 
 
 @strawberry.type
@@ -119,6 +121,7 @@ class StatusSourceCountExtraction(ExtractionDataQuerysetMixin):
     success_count: int
     failed_count: int
     pending_count: int
+    on_retry_count: int
 
 
 @strawberry.type
@@ -156,6 +159,7 @@ class StatusCountTransform(TransformDataQuerysetMixin):
     success_count: int
     failed_count: int
     pending_count: int
+    on_retry_count: int
 
 
 @strawberry.type
@@ -165,6 +169,7 @@ class StatusSourceCountTransform(TransformDataQuerysetMixin):
     success_count: int
     failed_count: int
     pending_count: int
+    on_retry_count: int
 
 
 @strawberry.type
@@ -223,3 +228,42 @@ class PystacItembyItemType(PyStacDataQuerysetMixin):
 class TableSize:
     tablename: TableNameEnum
     size: str
+
+
+@strawberry.type
+class QueueHistorySample:
+    timestamp: datetime.datetime
+    # Messages waiting in the queue, not yet given to a worker
+    ready: int
+    # Messages handed to a worker and not yet acknowledged (running or reserved)
+    unacknowledged: int
+    # Messages published / acknowledged per second during the interval ending at `timestamp`
+    publish_rate: Optional[float]
+    ack_rate: Optional[float]
+
+
+@strawberry.type
+class QueueStat:
+    name: str
+    # False when the queue has not been declared on the broker yet
+    exists: bool
+    messages_ready: int
+    messages_unacknowledged: int
+    # One consumer per worker pod listening on this queue
+    consumers: int
+    # Current rates (messages per second)
+    publish_rate: float
+    ack_rate: float
+    # Totals over the history window
+    published_in_window: int
+    acked_in_window: int
+    history: list[QueueHistorySample]
+
+
+@strawberry.type
+class QueueStats:
+    fetched_at: datetime.datetime
+    window_seconds: int
+    # Set when the broker management API could not be reached; queues is then empty
+    error: Optional[str]
+    queues: list[QueueStat]
