@@ -107,6 +107,7 @@ HAZARD_TYPE_MAP = {
     "VOLCANO": HazardType.VOLCANO,
     "WILDFIRE": HazardType.WILDFIRE,
     "WINTERSTORM": HazardType.OTHER,
+    "BIOMEDICAL": HazardType.BIOMEDICAL,
 }
 
 

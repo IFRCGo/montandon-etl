@@ -21,6 +21,8 @@ from apps.etl.models import ExtractionData
 from apps.etl.transform.sources.pdc import PDCTransformHandler
 
 HAZARD_UUID = "62006159-a6da-45d8-b739-8d0940876fa1"
+HAZARD_ID = 352320
+EXPOSURE_ID = "1751032040.9863468"
 
 
 def _make_exposure_detail_extraction(exposure_id: str) -> ExtractionData:
@@ -269,8 +271,11 @@ def _make_transform_ready_hazard(
     from django.conf import settings
 
     dataset_dir = settings.BASE_DIR / "apps/etl/tests/dataset/pdc"
+    # NOTE: Dataset files are keyed by exposure id / hazard id
     with open(dataset_dir / "exposure_detail.json") as f:
-        exposure_detail = json.load(f)
+        exposure_detail = json.load(f)[EXPOSURE_ID]
+    with open(dataset_dir / "hazard_geo.geojson") as f:
+        geo_data = json.load(f)[str(HAZARD_ID)]
 
     hazard_extraction = PDCExtractionV2.init_extraction(
         metadata=PDCExtractionMetadata(
@@ -293,7 +298,7 @@ def _make_transform_ready_hazard(
         parent_extraction=hazard_extraction,
         add_to_queue=False,
     )
-    geo_extraction.resp_data.save("geo.json", ContentFile((dataset_dir / "hazard_geo.geojson").read_bytes()))
+    geo_extraction.resp_data.save("geo.json", ContentFile(json.dumps(geo_data).encode()))
     geo_extraction.mark_as_ended(ExtractionData.Status.SUCCESS)
 
     exp_list_extraction = PDCExtractionV2.init_extraction(
