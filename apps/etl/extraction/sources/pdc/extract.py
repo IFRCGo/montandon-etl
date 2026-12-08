@@ -49,6 +49,7 @@ class Restriction(pydantic.BaseModel):
     searchType: str
     createDate: typing.Optional[str] | None = None
     typeId: typing.Optional[str] | None = None
+    categoryId: typing.Literal["EVENT", "EXCERCISE", "RESPONSE", "OTHER"] | None = None
 
 
 class PdcHazardInputMetadata(pydantic.BaseModel):
@@ -106,6 +107,7 @@ HAZARD_TYPE_MAP = {
     "VOLCANO": HazardType.VOLCANO,
     "WILDFIRE": HazardType.WILDFIRE,
     "WINTERSTORM": HazardType.OTHER,
+    "BIOMEDICAL": HazardType.BIOMEDICAL,
 }
 
 

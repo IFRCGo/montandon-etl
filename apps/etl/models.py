@@ -98,6 +98,11 @@ class HazardType(models.TextChoices):
     VIOLENT_WIND = "VW", "Violent Wind"
     WAVE_SURGE = "WV", "Wave/Surge"
     OTHER = "OT", "Other"
+    # NOTE: BIOMEDICAL is assigned a glide code EP (http://github.com/IFRCGo/monty-stac-extension/tree/main/docs/model/sources/PDC)
+    # but there is already an EPIDEMIC entry with EP here.
+    # So, BI is assigned for BIOMEDICAL
+    # This should not affect the transformer though
+    BIOMEDICAL = "BI", "Biomedical"
 
 
 # FIXME:

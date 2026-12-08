@@ -51,13 +51,17 @@ def test_handle_extraction_various_pdc_files(case):
             return _mock_response(hazard_data)
         return MagicMock(status_code=404)
 
+    # Geo, exposure list and exposure detail files are keyed by hazard id, hazard uuid and exposure id.
     def mock_get(url, *args, **kwargs):
-        if "exposure/1751032040.9863468" in url:
-            return _mock_response(exposure_detail)
-        elif "hazard/62006159-a6da-45d8-b739-8d0940876fa1/exposure" in url:
-            return _mock_response(exposure_list)
-        elif "get_mags?hazard_id=352320" in url:
-            return _mock_response(geo_data)
+        for exposure_id, data in exposure_detail.items():
+            if f"exposure/{exposure_id}" in url:
+                return _mock_response(data)
+        for hazard_uuid, data in exposure_list.items():
+            if f"hazard/{hazard_uuid}/exposure" in url:
+                return _mock_response(data)
+        for hazard_id, data in geo_data.items():
+            if f"get_mags?hazard_id={hazard_id}" in url:
+                return _mock_response(data)
         return MagicMock(status_code=404)
 
     def _mock_response(data):
@@ -73,9 +77,9 @@ def test_handle_extraction_various_pdc_files(case):
         extract_and_transform_pdc_latest_data()
 
     # Assertions
-    assert ExtractionData.objects.count() == 60
-    assert Transform.objects.count() == 15
-    assert PyStacLoadData.objects.count() == 315
+    assert ExtractionData.objects.count() == 112
+    assert Transform.objects.count() == 32
+    assert PyStacLoadData.objects.count() == 672
 
     # Compare with expected output
     expected_path = dataset_dir / case["expected"]
