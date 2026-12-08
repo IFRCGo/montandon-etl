@@ -52,6 +52,9 @@ env = environ.Env(
     CELERY_RABBITMQ_CONNECTION_STRING=str,
     CELERY_RABBITMQ_VHOST=str,
     CELERY_RESULT_BACKEND=str,
+    # RabbitMQ management HTTP API (used for dashboard queue stats).
+    # Defaults to http://<broker-host>:15672 when not set.
+    RABBITMQ_MANAGEMENT_URL=(str, None),
     # Cache
     CACHE_REDIS_URL=str,
     TEST_CACHE_REDIS_URL=(str, None),
@@ -196,7 +199,10 @@ DEBUG = env("DJANGO_DEBUG")
 ALLOWED_HOSTS = typing.cast(list[str], env("DJANGO_ALLOWED_HOSTS"))
 
 # Celery
-CELERY_BROKER_URL = f"{env('CELERY_RABBITMQ_CONNECTION_STRING')}{env('CELERY_RABBITMQ_VHOST')}"
+CELERY_RABBITMQ_CONNECTION_STRING = env("CELERY_RABBITMQ_CONNECTION_STRING")
+CELERY_RABBITMQ_VHOST = env("CELERY_RABBITMQ_VHOST")
+RABBITMQ_MANAGEMENT_URL = env("RABBITMQ_MANAGEMENT_URL")
+CELERY_BROKER_URL = f"{CELERY_RABBITMQ_CONNECTION_STRING}{CELERY_RABBITMQ_VHOST}"
 CELERY_RESULT_BACKEND = env("CELERY_RESULT_BACKEND")
 CELERY_TIMEZONE = TIME_ZONE
 CELERY_EVENT_QUEUE_PREFIX = "etl-celery-"
@@ -443,15 +449,15 @@ else:
     MEDIA_ROOT = env("DJANGO_MEDIA_ROOT")
 
 # CORS
-if not env("DJANGO_CORS_ORIGIN_REGEX_WHITELIST"):
-    CORS_ORIGIN_ALLOW_ALL = True
-else:
-    # Example ^https://[\w-]+\.mapswipe\.org$
-    CORS_ORIGIN_REGEX_WHITELIST = env("DJANGO_CORS_ORIGIN_REGEX_WHITELIST")
-
-
+CORS_ALLOWED_ORIGINS = env.list(
+    "CORS_ALLOWED_ORIGINS",
+    default=[
+        "http://localhost:3091",
+        "http://127.0.0.1:3091",
+    ],
+)
 CORS_ALLOW_CREDENTIALS = True
-CORS_URLS_REGEX = r"(^/media/.*$)|(^/graphql/$)"
+CORS_URLS_REGEX = r"^/.*$"
 CORS_ALLOW_METHODS = (
     "DELETE",
     "GET",

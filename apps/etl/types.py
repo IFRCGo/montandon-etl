@@ -1,3 +1,4 @@
+import datetime
 from typing import Optional
 
 import strawberry
@@ -5,7 +6,13 @@ import strawberry_django
 from django.db import models
 from strawberry import auto
 
-from apps.etl.enums import DataStatusTypeEnum, ExtractionValidationTypeEnum, PyStacLoadDataItemTypeEnum, SourceTypeEnum
+from apps.etl.enums import (
+    DataStatusTypeEnum,
+    ExtractionValidationTypeEnum,
+    PyStacLoadDataItemTypeEnum,
+    SourceTypeEnum,
+    TableNameEnum,
+)
 from apps.etl.models import ExtractionData, PyStacLoadData, Transform
 from main.graphql.context import Info
 from utils.common import get_queryset_for_model, sync_to_async
@@ -53,7 +60,12 @@ class RawExtractiondatatype:
     @strawberry.field
     @sync_to_async
     def filesize(self, info: Info) -> float:
-        return round(len(self.resp_data) / 1024, 2) if self.resp_data else 0
+        if not self.resp_data:
+            return 0
+        try:
+            return round(len(self.resp_data) / 1024, 2)
+        except FileNotFoundError:
+            return 0
 
 
 @strawberry_django.type(Transform)
@@ -104,6 +116,7 @@ class StatusCountExtraction(ExtractionDataQuerysetMixin):
     success_count: int
     failed_count: int
     pending_count: int
+    on_retry_count: int
 
 
 @strawberry.type
@@ -113,6 +126,7 @@ class StatusSourceCountExtraction(ExtractionDataQuerysetMixin):
     success_count: int
     failed_count: int
     pending_count: int
+    on_retry_count: int
 
 
 @strawberry.type
@@ -123,6 +137,16 @@ class ValStatusSourceCount(ExtractionDataQuerysetMixin):
     no_data_count: int
     no_change_count: int
     no_validation_count: int
+
+
+@strawberry.type
+class ItemTypeSourceStatusSummary(PyStacDataQuerysetMixin):
+    source: SourceTypeEnum
+    success_count: int
+    failed_count: int
+    pending_count: int
+    item_type: PyStacLoadDataItemTypeEnum
+    total: int
 
 
 @strawberry.type
@@ -140,15 +164,17 @@ class StatusCountTransform(TransformDataQuerysetMixin):
     success_count: int
     failed_count: int
     pending_count: int
+    on_retry_count: int
 
 
 @strawberry.type
-class StatusSourceCountTransform(ExtractionDataQuerysetMixin):
+class StatusSourceCountTransform(TransformDataQuerysetMixin):
     source: SourceTypeEnum
     in_progress_count: int
     success_count: int
     failed_count: int
     pending_count: int
+    on_retry_count: int
 
 
 @strawberry.type
@@ -193,3 +219,56 @@ class StatusSourceCountPystacByItem(PyStacDataQuerysetMixin):
     event_count: int
     hazard_count: int
     impact_count: int
+
+
+@strawberry.type
+class PystacItembyItemType(PyStacDataQuerysetMixin):
+    source: SourceTypeEnum
+    event_count: int
+    hazard_count: int
+    impact_count: int
+
+
+@strawberry.type
+class TableSize:
+    tablename: TableNameEnum
+    size: str
+
+
+@strawberry.type
+class QueueHistorySample:
+    timestamp: datetime.datetime
+    # Messages waiting in the queue, not yet given to a worker
+    ready: int
+    # Messages handed to a worker and not yet acknowledged (running or reserved)
+    unacknowledged: int
+    # Messages published / acknowledged per second during the interval ending at `timestamp`
+    publish_rate: Optional[float]
+    ack_rate: Optional[float]
+
+
+@strawberry.type
+class QueueStat:
+    name: str
+    # False when the queue has not been declared on the broker yet
+    exists: bool
+    messages_ready: int
+    messages_unacknowledged: int
+    # One consumer per worker pod listening on this queue
+    consumers: int
+    # Current rates (messages per second)
+    publish_rate: float
+    ack_rate: float
+    # Totals over the history window
+    published_in_window: int
+    acked_in_window: int
+    history: list[QueueHistorySample]
+
+
+@strawberry.type
+class QueueStats:
+    fetched_at: datetime.datetime
+    window_seconds: int
+    # Set when the broker management API could not be reached; queues is then empty
+    error: Optional[str]
+    queues: list[QueueStat]
