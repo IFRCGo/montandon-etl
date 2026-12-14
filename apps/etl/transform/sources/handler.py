@@ -80,10 +80,14 @@ class BaseTransformerHandler(abc.ABC, typing.Generic[Transformer, TransformerSch
         raise NotImplementedError()
 
     @classmethod
-    def get_success_percentage(cls, failed_rows, total_rows):
+    def get_success_percentage(cls, failed_rows: int, skipped_rows: int, total_rows: int) -> float:
         if not total_rows:
             return 0
-        return 100 * (1 - (failed_rows / total_rows))
+        processed_rows = total_rows - skipped_rows
+        if processed_rows <= 0:
+            # Every row was skipped by a rule and none failed
+            return 100
+        return 100 * (1 - (failed_rows / processed_rows))
 
     @classmethod
     def handle_transformation(cls, extraction_id: int, version: str):
@@ -128,9 +132,10 @@ class BaseTransformerHandler(abc.ABC, typing.Generic[Transformer, TransformerSch
             transform_obj.metadata["summary"] = {
                 "failed_rows": summary.failed_rows,
                 "total_rows": summary.total_rows,
+                "skipped_rows": summary.skipped_rows,
             }
 
-            success_percentage = cls.get_success_percentage(summary.failed_rows, summary.total_rows)
+            success_percentage = cls.get_success_percentage(summary.failed_rows, summary.skipped_rows, summary.total_rows)
 
             if success_percentage >= settings.TRANSFORM_SUCCESS_RATE:
                 transform_obj.mark_as_ended(Transform.Status.SUCCESS, update_fields=["metadata"])
