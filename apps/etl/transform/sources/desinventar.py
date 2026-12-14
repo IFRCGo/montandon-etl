@@ -81,6 +81,7 @@ class DesinventarTransformHandler(BaseTransformerHandler[DesinventarTransformer,
             transform_obj.metadata["summary"] = {
                 "failed_rows": summary.failed_rows,
                 "total_rows": summary.total_rows,
+                "skipped_rows": summary.skipped_rows,
             }
             transform_obj.mark_as_ended(Transform.Status.SUCCESS, update_fields=["metadata"])
             logger.info("Transformation ended")

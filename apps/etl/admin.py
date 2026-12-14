@@ -4,7 +4,7 @@ import urllib.parse
 from django.contrib import admin
 from django.db import models
 from django.db.models.fields.json import KeyTextTransform
-from django.db.models.functions import Cast
+from django.db.models.functions import Cast, Coalesce
 from django.utils.safestring import mark_safe
 from djangoql.admin import DjangoQLSearchMixin
 
@@ -17,6 +17,14 @@ class EtlResourceAdminMixin(AdminReadOnlyMixin, admin.ModelAdmin):
     @admin.display(description="Total Rows", ordering="total_rows")
     def total_rows(self, instance):
         return instance.total_rows
+
+    @admin.display(description="Failed Rows", ordering="failed_rows")
+    def failed_rows(self, instance):
+        return instance.failed_rows
+
+    @admin.display(description="Skipped Rows", ordering="skipped_rows")
+    def skipped_rows(self, instance):
+        return instance.skipped_rows
 
     @admin.display(description="Success (%)", ordering="success_percentage")
     def success_percentage(self, instance):
@@ -47,16 +55,31 @@ class EtlResourceAdminMixin(AdminReadOnlyMixin, admin.ModelAdmin):
             models.FloatField(),
         )
 
+        skipped_rows = Cast(
+            KeyTextTransform(
+                "skipped_rows",
+                KeyTextTransform("summary", "metadata"),
+            ),
+            models.IntegerField(),
+        )
+
         return (
             super()
             .get_queryset(request)
             .annotate(
                 total_rows=total_rows,
+                skipped_rows=skipped_rows,
+                failed_rows=Cast(
+                    KeyTextTransform("failed_rows", KeyTextTransform("summary", "metadata")),
+                    models.IntegerField(),
+                ),
                 wait_time=models.F("started_at") - models.F("created_at"),
                 execution_time=models.F("ended_at") - models.F("started_at"),
                 success_percentage=models.Case(
-                    models.When(total_rows=0, then=models.Value(0)),
-                    default=100 * (1 - (failed_rows / total_rows)),
+                    models.When(total_rows=0, then=models.Value(0.0)),
+                    # Every row was skipped by a rule and none failed
+                    models.When(total_rows__lte=models.F("skipped_rows"), then=models.Value(100.0)),
+                    default=100 * (1 - (failed_rows / (models.F("total_rows") - Coalesce(models.F("skipped_rows"), 0)))),
                     output_field=models.FloatField(),
                 ),
             )
@@ -112,6 +135,8 @@ class TransformAdmin(EtlResourceAdminMixin, AdminReadOnlyMixin, DjangoQLSearchMi
         "execution_time",
         "success_percentage",
         "total_rows",
+        "failed_rows",
+        "skipped_rows",
     )
     list_filter = ("status", "extraction_id__source")
     autocomplete_fields = ["extraction"]
