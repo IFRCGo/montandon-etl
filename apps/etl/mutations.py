@@ -191,7 +191,16 @@ def run_pipeline_retrigger(extraction_objects_ids: List[int]) -> None:
         list_tasks = [PDCExtractionV2.task.si(obj.id) for obj in pdc_list_objects]
         detail_tasks = [PDCExtractionV2.task.si(obj.id) for obj in pdc_detail_objects]
         # NOTE: Retriggered exposure details are transformed (with all the snapshots) via their EXPOSURE_LIST
-        exposure_list_ids = list(set(pdc_detail_objects.values_list("parent_id", flat=True)))
+        # The same goes for polygons (map asset). Only the already extracted lists: others are transformed once extracted.
+        exposure_list_ids = list(
+            set(pdc_detail_objects.values_list("parent_id", flat=True))
+            | set(
+                ExtractionData.objects.filter(
+                    id__in=[obj.metadata["polygon"].get("exposure_obj_id") for obj in pdc_polygon_objects],
+                    status=ExtractionData.Status.SUCCESS,
+                ).values_list("id", flat=True)
+            )
+        )
 
         pdc_retrigger_workflow = chord(
             pdc_hazard_objects,

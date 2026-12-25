@@ -17,6 +17,7 @@ from apps.etl.extraction.sources.pdc.extract import (
     PdcPolygonMetadata,
 )
 from apps.etl.models import ExtractionData
+from apps.etl.mutations import run_pipeline_retrigger
 from apps.etl.tests.common.base_settings_test import TEST_CACHES
 from apps.etl.transform.sources.pdc import PDCTransformHandler
 
@@ -45,6 +46,8 @@ def _make_snapshots(count: int) -> list[ExtractionData]:
 @pytest.mark.parametrize("during", ["fetch", "backoff_sleep"])
 def test_batch_stops_on_soft_time_limit(during):
     snapshots = _make_snapshots(3)
+    done = _make_snapshots(1)[0]
+    done.mark_as_ended(Status.SUCCESS)
     fetch_error = SoftTimeLimitExceeded() if during == "fetch" else ValueError("boom")
 
     with (
@@ -52,12 +55,15 @@ def test_batch_stops_on_soft_time_limit(during):
         patch(f"{EXTRACT_MODULE}.time.sleep", side_effect=SoftTimeLimitExceeded()),
         pytest.raises(SoftTimeLimitExceeded),
     ):
-        PDCExposureBatchTask(MagicMock()).handle([obj.pk for obj in snapshots])
+        PDCExposureBatchTask(MagicMock()).handle([done.pk, *(obj.pk for obj in snapshots)])
 
     assert mock_get.call_count == 1
     for obj in snapshots:
         obj.refresh_from_db()
-    assert [obj.status for obj in snapshots] == [Status.FAILED, Status.PENDING, Status.PENDING]
+    # The unfinished ones are FAILED, so they can be retriggered
+    assert [obj.status for obj in snapshots] == [Status.FAILED] * 3
+    done.refresh_from_db()
+    assert done.status == Status.SUCCESS
 
 
 @pytest.mark.django_db
@@ -119,3 +125,28 @@ def test_polygon_unexpected_error_does_not_block_exposure_lists():
     assert statuses(PDCExtractionMetaDataType.POLYGON) == [Status.FAILED] * 2
     assert statuses(PDCExtractionMetaDataType.EXPOSURE_LIST) == [Status.SUCCESS] * 2
     assert mock_transform.call_count == 2
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("list_status, is_transformed", [(Status.SUCCESS, True), (Status.PENDING, False)])
+def test_polygon_retrigger_transforms_its_exposure_list(list_status, is_transformed):
+    exposure_list = _make_extraction(
+        PDCExtractionMetaDataType.EXPOSURE_LIST,
+        exposure_list=PDCExposurelistMetadata(hazard_uuid="uuid-1", hazard_id=1, geo_obj_id=None),
+    )
+    exposure_list.mark_as_ended(list_status)
+    polygon = _make_extraction(
+        PDCExtractionMetaDataType.POLYGON,
+        polygon=PdcPolygonMetadata(hazard_uuid="uuid-1", hazard_id=1, exposure_obj_id=exposure_list.pk),
+    )
+    polygon.mark_as_ended(Status.FAILED)
+
+    with (
+        patch("apps.etl.mutations.chord"),
+        patch("apps.etl.mutations.chain"),
+        patch("apps.etl.mutations.trigger_pdc_transform.si") as mock_transform,
+    ):
+        run_pipeline_retrigger([polygon.pk])
+
+    exposure_list_ids = mock_transform.call_args.args[1]
+    assert exposure_list_ids == ([exposure_list.pk] if is_transformed else [])

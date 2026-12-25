@@ -402,6 +402,18 @@ class PDCExposureBatchTask:
         self.celery_task = celery_task
 
     def handle(self, extraction_pks: list[int]):
+        try:
+            self._process(extraction_pks)
+        except SoftTimeLimitExceeded:
+            # Stop before the hard limit kills the task. Mark everything unfinished as FAILED so that it can be
+            # retriggered (IN_PROGRESS and PENDING rows are not).
+            ExtractionData.objects.filter(
+                pk__in=extraction_pks,
+                status__in=[ExtractionData.Status.PENDING, ExtractionData.Status.IN_PROGRESS],
+            ).update(status=ExtractionData.Status.FAILED)
+            raise
+
+    def _process(self, extraction_pks: list[int]):
         prev_hash: str | None = None
         prev_success_extraction_obj: ExtractionData | None = None
         last_extraction_obj: ExtractionData | None = None
@@ -428,43 +440,37 @@ class PDCExposureBatchTask:
 
             extraction_obj.mark_as_started()
 
-            try:
-                for attempt in range(PDCExposureBatchTask.BATCH_ITEM_MAX_RETRIES + 1):
-                    try:
-                        fetcher.handle_exposure_detail()
-                        break
-                    except SoftTimeLimitExceeded:
-                        raise
-                    except Exception:
-                        if attempt < PDCExposureBatchTask.BATCH_ITEM_MAX_RETRIES:
-                            delay = RetryableTask.exponential_backoff_with_jitter(attempt)
-                            logger.warning(
-                                "ExposureDetail %s: attempt %d/%d failed, retrying in %.1fs",
-                                pk,
-                                attempt + 1,
-                                PDCExposureBatchTask.BATCH_ITEM_MAX_RETRIES + 1,
-                                delay,
-                                extra=log_extra({"source": ExtractionData.Source.PDC}),
-                            )
-                            time.sleep(delay)
-                        else:
-                            logger.exception(
-                                "ExposureDetail %s failed after %d attempts, preserving hash chain",
-                                pk,
-                                PDCExposureBatchTask.BATCH_ITEM_MAX_RETRIES + 1,
-                                extra=log_extra({"source": ExtractionData.Source.PDC}),
-                            )
-                            extraction_obj.mark_as_ended(ExtractionData.Status.FAILED, update_fields=["metadata"])
-                else:
-                    # All retries exhausted — skip to next item, keep prev_hash/prev_extraction_obj
-                    # intact so the next successful item still compares against the last known state.
-                    last_extraction_obj = extraction_obj
-                    continue
-            except SoftTimeLimitExceeded:
-                # Stop here (fetch or backoff sleep), before the hard limit kills the task and leaves this item
-                # IN_PROGRESS. The remaining items stay PENDING.
-                extraction_obj.mark_as_ended(ExtractionData.Status.FAILED, update_fields=["metadata"])
-                raise
+            for attempt in range(PDCExposureBatchTask.BATCH_ITEM_MAX_RETRIES + 1):
+                try:
+                    fetcher.handle_exposure_detail()
+                    break
+                except SoftTimeLimitExceeded:
+                    raise
+                except Exception:
+                    if attempt < PDCExposureBatchTask.BATCH_ITEM_MAX_RETRIES:
+                        delay = RetryableTask.exponential_backoff_with_jitter(attempt)
+                        logger.warning(
+                            "ExposureDetail %s: attempt %d/%d failed, retrying in %.1fs",
+                            pk,
+                            attempt + 1,
+                            PDCExposureBatchTask.BATCH_ITEM_MAX_RETRIES + 1,
+                            delay,
+                            extra=log_extra({"source": ExtractionData.Source.PDC}),
+                        )
+                        time.sleep(delay)
+                    else:
+                        logger.exception(
+                            "ExposureDetail %s failed after %d attempts, preserving hash chain",
+                            pk,
+                            PDCExposureBatchTask.BATCH_ITEM_MAX_RETRIES + 1,
+                            extra=log_extra({"source": ExtractionData.Source.PDC}),
+                        )
+                        extraction_obj.mark_as_ended(ExtractionData.Status.FAILED, update_fields=["metadata"])
+            else:
+                # All retries exhausted — skip to next item, keep prev_hash/prev_extraction_obj
+                # intact so the next successful item still compares against the last known state.
+                last_extraction_obj = extraction_obj
+                continue
 
             extraction_obj.mark_as_ended(ExtractionData.Status.SUCCESS, update_fields=["metadata"])
 
