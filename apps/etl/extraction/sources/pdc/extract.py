@@ -71,6 +71,7 @@ class PdcHazardMetadata(pydantic.BaseModel):
 class PDCExtractionMetadata(pydantic.BaseModel):
     url: str
     type: PDCExtractionMetaDataType
+    is_historical: bool = False  # FIXME : remove this in future, Added due to request from PDC team (delay of 5 seconds)
     exposure_detail: typing.Optional[PdcExposureMetadata] = None
     hazard: typing.Optional[PdcHazardInputMetadata] = None
     exposure_list: typing.Optional[PDCExposurelistMetadata] = None
@@ -119,6 +120,16 @@ class PDCExtractionV2(BaseExtractionV2[PDCExtractionMetadata]):
     source_enum = ExtractionData.Source.PDC
     extraction_metadata_class = PDCExtractionMetadata
     DEFAULT_CELERY_QUEUE = CeleryQueue.PDC_EXTRACTION
+
+    # Pause (in seconds) before each request in a historical backfill to avoid
+    # hammering the source API. Latest/cron extractions are not throttled.
+    HISTORICAL_REQUEST_DELAY = 5
+
+    @typing.override
+    def _extraction_fetch_url(self, *args, **kwargs) -> bool:
+        if self.extraction_metadata.is_historical:
+            time.sleep(self.HISTORICAL_REQUEST_DELAY)
+        return super()._extraction_fetch_url(*args, **kwargs)
 
     @classmethod
     def _get_request_headers(cls, headers: dict[str, typing.Any] | None = None) -> dict[str, str]:
@@ -171,6 +182,7 @@ class PDCExtractionV2(BaseExtractionV2[PDCExtractionMetadata]):
                         hazard=data,
                         url=self.extraction_metadata.url,
                         type=PDCExtractionMetaDataType.HAZARD,
+                        is_historical=self.extraction_metadata.is_historical,
                     ),
                     queue_name=CeleryQueue.PDC_EXTRACTION,
                 )
@@ -187,6 +199,7 @@ class PDCExtractionV2(BaseExtractionV2[PDCExtractionMetadata]):
                     metadata=PDCExtractionMetadata(
                         url=f"{etl_config.PDC_SENTRY_BASE_URL}/hp_srv/services/mags/1/json/get_mags?hazard_id={item['hazard_ID']}",
                         type=PDCExtractionMetaDataType.POLYGON,
+                        is_historical=self.extraction_metadata.is_historical,
                         polygon=PdcPolygonMetadata(
                             hazard_uuid=item["uuid"], hazard_id=item["hazard_ID"], exposure_obj_id=None
                         ),
@@ -204,6 +217,7 @@ class PDCExtractionV2(BaseExtractionV2[PDCExtractionMetadata]):
                     metadata=PDCExtractionMetadata(
                         url=f"{etl_config.PDC_SENTRY_BASE_URL}/hp_srv/services/hazard/{item['uuid']}/exposure",
                         type=PDCExtractionMetaDataType.EXPOSURE_LIST,
+                        is_historical=self.extraction_metadata.is_historical,
                         exposure_list=PDCExposurelistMetadata(
                             hazard_uuid=item["uuid"], hazard_id=item["hazard_ID"], geo_obj_id=geo_object.id
                         ),
@@ -253,6 +267,7 @@ class PDCExtractionV2(BaseExtractionV2[PDCExtractionMetadata]):
                     metadata=PDCExtractionMetadata(
                         url=f"{etl_config.PDC_SENTRY_BASE_URL}/hp_srv/services/hazard/{self.extraction_metadata.exposure_list.hazard_uuid}/exposure/{item}",  # type: ignore
                         type=PDCExtractionMetaDataType.EXPOSURE_DETAIL,
+                        is_historical=self.extraction_metadata.is_historical,
                         exposure_detail=PdcExposureMetadata(
                             exposure_id=item,
                             hazard_uuid=self.extraction_metadata.exposure_list.hazard_uuid,  # type: ignore[union-attr]

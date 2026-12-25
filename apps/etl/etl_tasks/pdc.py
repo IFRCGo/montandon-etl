@@ -93,6 +93,7 @@ def extract_and_transform_historical_pdc_data(
                 hazard=data,
                 url=url,
                 type=PDCExtractionMetaDataType.HAZARD,
+                is_historical=True,
             ),
             queue_name=CeleryQueue.PDC_EXTRACTION,
         )
