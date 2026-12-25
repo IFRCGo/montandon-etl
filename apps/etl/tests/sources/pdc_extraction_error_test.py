@@ -1,0 +1,121 @@
+import json
+from unittest.mock import MagicMock, patch
+
+import pytest
+from celery.exceptions import SoftTimeLimitExceeded
+from django.test import override_settings
+
+from apps.etl.extraction.sources.pdc.extract import (
+    Pagination,
+    PDCExposureBatchTask,
+    PDCExposurelistMetadata,
+    PdcExposureMetadata,
+    PDCExtractionMetadata,
+    PDCExtractionMetaDataType,
+    PDCExtractionV2,
+    PdcHazardInputMetadata,
+    PdcPolygonMetadata,
+)
+from apps.etl.models import ExtractionData
+from apps.etl.tests.common.base_settings_test import TEST_CACHES
+from apps.etl.transform.sources.pdc import PDCTransformHandler
+
+Status = ExtractionData.Status
+EXTRACT_MODULE = "apps.etl.extraction.sources.pdc.extract"
+
+
+def _make_extraction(type_: PDCExtractionMetaDataType, **kwargs) -> ExtractionData:
+    return PDCExtractionV2.init_extraction(
+        metadata=PDCExtractionMetadata(url="https://example.com", type=type_, **kwargs),
+        add_to_queue=False,
+    )
+
+
+def _make_snapshots(count: int) -> list[ExtractionData]:
+    return [
+        _make_extraction(
+            PDCExtractionMetaDataType.EXPOSURE_DETAIL,
+            exposure_detail=PdcExposureMetadata(exposure_id=str(i), hazard_uuid="uuid-1"),
+        )
+        for i in range(count)
+    ]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("during", ["fetch", "backoff_sleep"])
+def test_batch_stops_on_soft_time_limit(during):
+    snapshots = _make_snapshots(3)
+    fetch_error = SoftTimeLimitExceeded() if during == "fetch" else ValueError("boom")
+
+    with (
+        patch("requests.get", side_effect=fetch_error) as mock_get,
+        patch(f"{EXTRACT_MODULE}.time.sleep", side_effect=SoftTimeLimitExceeded()),
+        pytest.raises(SoftTimeLimitExceeded),
+    ):
+        PDCExposureBatchTask(MagicMock()).handle([obj.pk for obj in snapshots])
+
+    assert mock_get.call_count == 1
+    for obj in snapshots:
+        obj.refresh_from_db()
+    assert [obj.status for obj in snapshots] == [Status.FAILED, Status.PENDING, Status.PENDING]
+
+
+@pytest.mark.django_db
+def test_polygon_unexpected_error_is_reported_but_not_raised():
+    polygon = _make_extraction(
+        PDCExtractionMetaDataType.POLYGON,
+        polygon=PdcPolygonMetadata(hazard_uuid="uuid-1", hazard_id=1, exposure_obj_id=None),
+    )
+    with patch("requests.get", side_effect=ValueError("boom")), patch(f"{EXTRACT_MODULE}.logger.exception") as mock_log:
+        result = PDCExtractionV2.task.apply(args=(polygon.pk,))
+
+    assert result.successful()
+    mock_log.assert_called_once()
+    polygon.refresh_from_db()
+    assert polygon.status == Status.FAILED
+
+
+@pytest.mark.django_db
+def test_other_types_still_raise_unexpected_errors():
+    exposure_list = _make_extraction(
+        PDCExtractionMetaDataType.EXPOSURE_LIST,
+        exposure_list=PDCExposurelistMetadata(hazard_uuid="uuid-1", hazard_id=1, geo_obj_id=None),
+    )
+    with patch("requests.get", side_effect=ValueError("boom")), patch.object(PDCTransformHandler.task, "delay"):
+        result = PDCExtractionV2.task.apply(args=(exposure_list.pk,))
+
+    assert isinstance(result.result, ValueError)
+    exposure_list.refresh_from_db()
+    assert exposure_list.status == Status.FAILED
+
+
+@pytest.mark.django_db
+@override_settings(CELERY_TASK_ALWAYS_EAGER=True, CACHES=TEST_CACHES)
+def test_polygon_unexpected_error_does_not_block_exposure_lists():
+    page = _make_extraction(
+        PDCExtractionMetaDataType.HAZARD,
+        hazard=PdcHazardInputMetadata(pagination=Pagination(page=1, pagesize=100), restrictions=[]),
+    )
+
+    def _response(data):
+        return MagicMock(status_code=200, content=json.dumps(data).encode(), headers={"Content-Type": "application/json"})
+
+    def mock_get(url, *args, **kwargs):
+        if "get_mags" in url:
+            raise ValueError("boom")
+        return _response([])
+
+    hazards = [{"uuid": f"uuid-{i}", "hazard_ID": i} for i in range(2)]
+    with (
+        patch("requests.post", return_value=_response(hazards)),
+        patch("requests.get", side_effect=mock_get),
+        patch.object(PDCTransformHandler.task, "delay") as mock_transform,
+    ):
+        PDCExtractionV2.task.apply(args=(page.pk,))
+
+    def statuses(type_):
+        return list(ExtractionData.objects.filter(metadata__type=type_).values_list("status", flat=True))
+
+    assert statuses(PDCExtractionMetaDataType.POLYGON) == [Status.FAILED] * 2
+    assert statuses(PDCExtractionMetaDataType.EXPOSURE_LIST) == [Status.SUCCESS] * 2
+    assert mock_transform.call_count == 2

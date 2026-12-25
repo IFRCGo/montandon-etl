@@ -7,6 +7,7 @@ from enum import Enum
 
 import pydantic
 from celery import chord, group
+from celery.exceptions import SoftTimeLimitExceeded
 
 from apps.etl.extraction.sources.base.handler import BaseExtractionV2, NoDataException
 from apps.etl.models import ExtractionData, HazardType
@@ -71,7 +72,10 @@ class PdcHazardMetadata(pydantic.BaseModel):
 class PDCExtractionMetadata(pydantic.BaseModel):
     url: str
     type: PDCExtractionMetaDataType
-    is_historical: bool = False  # FIXME : remove this in future, Added due to request from PDC team (delay of 5 seconds)
+    # Set for historical backfills. Used to:
+    # - keep backfill rows out of the daily cron's start date (see extract_and_transform_pdc_latest_data)
+    # - pause between requests. FIXME: remove the pause in future, added due to request from PDC team (delay of 5 seconds)
+    is_historical: bool = False
     exposure_detail: typing.Optional[PdcExposureMetadata] = None
     hazard: typing.Optional[PdcHazardInputMetadata] = None
     exposure_list: typing.Optional[PDCExposurelistMetadata] = None
@@ -311,6 +315,19 @@ class PDCExtractionV2(BaseExtractionV2[PDCExtractionMetadata]):
     def handle_extract_error(self, exc: Exception):
         try:
             return super().handle_extract_error(exc)
+        except Exception:
+            # An error here breaks the page's chord, so none of its exposure lists would run.
+            # The polygon is optional for the transform: report the error and let the chord continue.
+            # NOTE: celery's Retry also comes through here (status is ON_RETRY) and must be raised.
+            if (
+                self.extraction_metadata.type != PDCExtractionMetaDataType.POLYGON
+                or self.extraction_object.status != ExtractionData.Status.FAILED
+            ):
+                raise
+            logger.exception(
+                "Polygon extraction failed",
+                extra=log_extra({"source": self.source_enum, "extraction": self.extraction_object.pk}),
+            )
         finally:
             # Exposure list is not available (no data / failed): still transform using hazard data only.
             if (
@@ -352,6 +369,9 @@ class PDCExtractionV2(BaseExtractionV2[PDCExtractionMetadata]):
         bind=True,
         base=RetryableTask,
         queue=CeleryQueue.PDC_EXTRACTION,
+        # NOTE: handle_extract_error enforces the actual limits. Celery's default (3) is lower than the
+        # rate-limit one, so celery would give up first and leave the row in ON_RETRY.
+        max_retries=BaseExtractionV2.MAX_RATE_LIMIT_RETRY_LIMIT,
     )
     def task(celery_task, extraction_id, retrigger: bool = False, failed_int: int | None = None):
         PDCExtractionV2(celery_task, extraction_id).handle(retrigger=retrigger, failed_int=failed_int)
@@ -408,35 +428,43 @@ class PDCExposureBatchTask:
 
             extraction_obj.mark_as_started()
 
-            for attempt in range(PDCExposureBatchTask.BATCH_ITEM_MAX_RETRIES + 1):
-                try:
-                    fetcher.handle_exposure_detail()
-                    break
-                except Exception:
-                    if attempt < PDCExposureBatchTask.BATCH_ITEM_MAX_RETRIES:
-                        delay = RetryableTask.exponential_backoff_with_jitter(attempt)
-                        logger.warning(
-                            "ExposureDetail %s: attempt %d/%d failed, retrying in %.1fs",
-                            pk,
-                            attempt + 1,
-                            PDCExposureBatchTask.BATCH_ITEM_MAX_RETRIES + 1,
-                            delay,
-                            extra=log_extra({"source": ExtractionData.Source.PDC}),
-                        )
-                        time.sleep(delay)
-                    else:
-                        logger.exception(
-                            "ExposureDetail %s failed after %d attempts, preserving hash chain",
-                            pk,
-                            PDCExposureBatchTask.BATCH_ITEM_MAX_RETRIES + 1,
-                            extra=log_extra({"source": ExtractionData.Source.PDC}),
-                        )
-                        extraction_obj.mark_as_ended(ExtractionData.Status.FAILED, update_fields=["metadata"])
-            else:
-                # All retries exhausted — skip to next item, keep prev_hash/prev_extraction_obj
-                # intact so the next successful item still compares against the last known state.
-                last_extraction_obj = extraction_obj
-                continue
+            try:
+                for attempt in range(PDCExposureBatchTask.BATCH_ITEM_MAX_RETRIES + 1):
+                    try:
+                        fetcher.handle_exposure_detail()
+                        break
+                    except SoftTimeLimitExceeded:
+                        raise
+                    except Exception:
+                        if attempt < PDCExposureBatchTask.BATCH_ITEM_MAX_RETRIES:
+                            delay = RetryableTask.exponential_backoff_with_jitter(attempt)
+                            logger.warning(
+                                "ExposureDetail %s: attempt %d/%d failed, retrying in %.1fs",
+                                pk,
+                                attempt + 1,
+                                PDCExposureBatchTask.BATCH_ITEM_MAX_RETRIES + 1,
+                                delay,
+                                extra=log_extra({"source": ExtractionData.Source.PDC}),
+                            )
+                            time.sleep(delay)
+                        else:
+                            logger.exception(
+                                "ExposureDetail %s failed after %d attempts, preserving hash chain",
+                                pk,
+                                PDCExposureBatchTask.BATCH_ITEM_MAX_RETRIES + 1,
+                                extra=log_extra({"source": ExtractionData.Source.PDC}),
+                            )
+                            extraction_obj.mark_as_ended(ExtractionData.Status.FAILED, update_fields=["metadata"])
+                else:
+                    # All retries exhausted — skip to next item, keep prev_hash/prev_extraction_obj
+                    # intact so the next successful item still compares against the last known state.
+                    last_extraction_obj = extraction_obj
+                    continue
+            except SoftTimeLimitExceeded:
+                # Stop here (fetch or backoff sleep), before the hard limit kills the task and leaves this item
+                # IN_PROGRESS. The remaining items stay PENDING.
+                extraction_obj.mark_as_ended(ExtractionData.Status.FAILED, update_fields=["metadata"])
+                raise
 
             extraction_obj.mark_as_ended(ExtractionData.Status.SUCCESS, update_fields=["metadata"])
 

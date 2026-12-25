@@ -354,6 +354,10 @@ def test_transform_creates_event_and_hazard_once_for_all_snapshots():
         ]
     )
 
+    # The unchanged snapshot points to the snapshot it repeats, same as the batch task does
+    details[1].revision_id = details[3]
+    details[1].save(update_fields=["revision_id"])
+
     with override_settings(TRANSFORM_SUCCESS_RATE=20):
         # NOTE: Transform of an EXPOSURE_DETAIL (eg: retrigger of older transforms) resolves to its EXPOSURE_LIST
         PDCTransformHandler.task(details[0].pk)
@@ -391,3 +395,39 @@ def test_transform_creates_event_and_hazard_once_for_all_snapshots():
     assert len(rows_after[PyStacLoadData.ItemType.EVENT]) == 1
     assert len(rows_after[PyStacLoadData.ItemType.HAZARD]) == 1
     assert sorted(row.item_id for row in rows_after[PyStacLoadData.ItemType.IMPACT]) == sorted(impact_ids)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("polygon", ["valid", "failed", "no_data", "empty_file", "missing"])
+def test_transform_does_not_need_the_polygon(polygon):
+    from django.test import override_settings
+
+    from apps.etl.models import PyStacLoadData, Transform
+
+    exp_list_extraction, _ = _make_transform_ready_hazard(
+        [("1000", 1751032100.0, ExtractionData.Status.SUCCESS, ExtractionData.ValidationStatus.NO_VALIDATION)]
+    )
+    geo_extraction = ExtractionData.objects.get(metadata__type=PDCExtractionMetaDataType.POLYGON)
+    match polygon:
+        case "failed":
+            geo_extraction.mark_as_ended(ExtractionData.Status.FAILED)
+        case "no_data":
+            geo_extraction.resp_data = None
+            geo_extraction.save(update_fields=["resp_data"])
+        case "empty_file":
+            geo_extraction.resp_data.save("geo.json", ContentFile(b""))
+        case "missing":
+            geo_extraction.delete()
+
+    with override_settings(TRANSFORM_SUCCESS_RATE=20):
+        PDCTransformHandler.task(exp_list_extraction.pk)
+
+    assert Transform.objects.get().status == Transform.Status.SUCCESS
+    for item_type in PyStacLoadData.ItemType.EVENT, PyStacLoadData.ItemType.HAZARD, PyStacLoadData.ItemType.IMPACT:
+        assert PyStacLoadData.objects.filter(item_type=item_type).exists()
+
+    has_map = any("Maps" in row.item["assets"] for row in PyStacLoadData.objects.all())
+    if polygon == "valid":
+        assert has_map
+    elif polygon != "empty_file":
+        assert not has_map

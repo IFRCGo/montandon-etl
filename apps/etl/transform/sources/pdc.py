@@ -3,7 +3,6 @@ import os
 from pathlib import Path
 
 from django.conf import settings
-from django.core.exceptions import ObjectDoesNotExist
 from pystac_monty.sources.common import DataType, File, Memory
 from pystac_monty.sources.pdc import PDCDataSource, PDCDataSourceType, PDCTransformer
 
@@ -54,7 +53,12 @@ class PDCTransformHandler(BaseTransformerHandler[PDCTransformer, PDCDataSource])
                 metadata__type=PDCExtractionMetaDataType.EXPOSURE_DETAIL,
                 status=ExtractionData.Status.SUCCESS,
             )
-            .exclude(source_validation_status=ExtractionData.ValidationStatus.NO_CHANGE)
+            # Skip a snapshot only if it repeats one from the same exposure list. A match in another
+            # list (eg: historical vs cron run) is still new for this one.
+            .exclude(
+                source_validation_status=ExtractionData.ValidationStatus.NO_CHANGE,
+                revision_id__parent=exposure_list_obj,
+            )
             .exclude(resp_data="")
             .exclude(resp_data__isnull=True)
             .order_by("-id")
@@ -97,8 +101,15 @@ class PDCTransformHandler(BaseTransformerHandler[PDCTransformer, PDCDataSource])
 
         geo_json_obj = ExtractionData.objects.filter(id=geojson_id, status=ExtractionData.Status.SUCCESS).first()
 
-        if not geo_json_obj:
-            raise ObjectDoesNotExist("Geolocation object not found. It might not be extracted.")
+        # NOTE: The polygon is only used for the map asset, which is skipped when the path is empty
+        geojson_path = ""
+        if geo_json_obj and geo_json_obj.resp_data:
+            geojson_path = geo_json_obj.resp_data.url
+        else:
+            logger.warning(
+                "Polygon data not available, transforming without the map asset",
+                extra={"extraction_id": extraction_obj.id},
+            )
 
         with hazard_obj.resp_data.open("rb") as f:
             file_content = f.read()
@@ -125,7 +136,7 @@ class PDCTransformHandler(BaseTransformerHandler[PDCTransformer, PDCDataSource])
                 uuid=hazard_uuid,
                 hazard_data=File(path=tmp_hazard_file.name, data_type=DataType.FILE),
                 exposure_detail_data=exposure_detail_data,
-                geojson_path=geo_json_obj.resp_data.url,
+                geojson_path=geojson_path,
             ),
             eoapi_url=etl_config.EOAPI_STAC_API_PUBLIC,
         )

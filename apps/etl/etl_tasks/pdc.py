@@ -26,6 +26,9 @@ def extract_and_transform_pdc_latest_data():
             metadata__type=PDCExtractionMetaDataType.HAZARD,
             metadata__hazard__pagination__page=1,
         )
+        # Skip historical backfills. Rows without the flag (older cron runs) are kept;
+        # exclude(metadata__is_historical=True) would drop them (SQL NULL).
+        .exclude(metadata__contains={"is_historical": True})
         .only("id", "metadata")
         .order_by("-created_at")
         .first()
