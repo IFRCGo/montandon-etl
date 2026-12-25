@@ -180,6 +180,16 @@ class PDCExtractionV2(BaseExtractionV2[PDCExtractionMetadata]):
             return {**default_headers, **headers}
         return default_headers
 
+    @classmethod
+    def get_queue(cls, extraction_object: ExtractionData) -> str:
+        """
+        Queue to start (or retrigger) the given extraction in. Historical backfills have their own queue so
+        that they don't delay the daily cron. Child tasks and retries stay in the queue of the running task.
+        """
+        if (extraction_object.metadata or {}).get("is_historical"):
+            return CeleryQueue.PDC_HISTORICAL_EXTRACTION
+        return cls.DEFAULT_CELERY_QUEUE
+
     def _find_existing_child(self, **metadata_filters) -> ExtractionData | None:
         return ExtractionData.objects.filter(parent=self.extraction_object, **metadata_filters).order_by("-id").first()
 
@@ -232,7 +242,7 @@ class PDCExtractionV2(BaseExtractionV2[PDCExtractionMetadata]):
                         type=PDCExtractionMetaDataType.HAZARD,
                         is_historical=self.extraction_metadata.is_historical,
                     ),
-                    queue_name=CeleryQueue.PDC_EXTRACTION,
+                    queue_name=self.celery_queue,
                 )
 
         geo_objects = []
@@ -340,7 +350,7 @@ class PDCExtractionV2(BaseExtractionV2[PDCExtractionMetadata]):
             return
 
         batch_tasks = [
-            PDCExposureBatchTask.task.si(all_pks[i : i + PDCExposureBatchTask.BATCH_SIZE])
+            PDCExposureBatchTask.task.si(all_pks[i : i + PDCExposureBatchTask.BATCH_SIZE]).set(queue=self.celery_queue)
             for i in range(0, len(all_pks), PDCExposureBatchTask.BATCH_SIZE)
         ]
         # NOTE: Transform once per hazard after all the exposure details (snapshots) are extracted.
@@ -404,14 +414,17 @@ class PDCExtractionV2(BaseExtractionV2[PDCExtractionMetadata]):
     @staticmethod
     def retrigger(extraction_object):
         metadata_type = extraction_object.metadata.get("type")
-        if metadata_type == PDCExtractionMetaDataType.HAZARD:
-            PDCExtractionV2.task.delay(extraction_object.id, retrigger=True, failed_int=extraction_object.id)
-        if metadata_type == PDCExtractionMetaDataType.POLYGON:
-            PDCExtractionV2.task.delay(extraction_object.parent.id, retrigger=True, failed_int=extraction_object.id)
-        if metadata_type == PDCExtractionMetaDataType.EXPOSURE_LIST:
-            PDCExtractionV2.task.delay(extraction_object.id, retrigger=True, failed_int=extraction_object.id)
-        if metadata_type == PDCExtractionMetaDataType.EXPOSURE_DETAIL:
-            PDCExtractionV2.task.delay(extraction_object.parent.id, retrigger=True, failed_int=extraction_object.id)
+        if metadata_type in [PDCExtractionMetaDataType.HAZARD, PDCExtractionMetaDataType.EXPOSURE_LIST]:
+            extraction_id = extraction_object.id
+        elif metadata_type in [PDCExtractionMetaDataType.POLYGON, PDCExtractionMetaDataType.EXPOSURE_DETAIL]:
+            extraction_id = extraction_object.parent.id
+        else:
+            return
+        PDCExtractionV2.task.apply_async(
+            args=(extraction_id,),
+            kwargs={"retrigger": True, "failed_int": extraction_object.id},
+            queue=PDCExtractionV2.get_queue(extraction_object),
+        )
 
     @staticmethod
     @app.task(

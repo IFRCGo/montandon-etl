@@ -103,5 +103,5 @@ def extract_and_transform_historical_pdc_data(
                 type=PDCExtractionMetaDataType.HAZARD,
                 is_historical=True,
             ),
-            queue_name=CeleryQueue.PDC_EXTRACTION,
+            queue_name=CeleryQueue.PDC_HISTORICAL_EXTRACTION,
         )

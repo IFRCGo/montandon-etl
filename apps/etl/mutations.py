@@ -149,6 +149,10 @@ def trigger_pdc_transform(trace_ids: List[int], exposure_list_ids: List[int] | N
         PDCTransformHandler.task.delay(list_id)
 
 
+def _get_pdc_task(obj: ExtractionData):
+    return PDCExtractionV2.task.si(obj.pk).set(queue=PDCExtractionV2.get_queue(obj))
+
+
 @shared_task
 def run_pipeline_retrigger(extraction_objects_ids: List[int]) -> None:
     logger.info("Pipeline retrigger processing")
@@ -208,7 +212,7 @@ def run_pipeline_retrigger(extraction_objects_ids: List[int]) -> None:
         def get_tasks(objects) -> list:
             # NOTE: The transform is also each step's errback: a failed step stops the steps after it,
             # and the data re-fetched before the failure must still reach STAC
-            return [PDCExtractionV2.task.si(obj.id).on_error(transform_task) for obj in objects]
+            return [_get_pdc_task(obj).on_error(transform_task) for obj in objects]
 
         pdc_retrigger_workflow = chord(
             get_tasks(pdc_hazard_objects),
