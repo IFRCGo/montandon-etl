@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 from celery import shared_task
 
@@ -14,6 +14,8 @@ from apps.etl.extraction.sources.pdc.extract import (
 from apps.etl.models import ExtractionData
 from main.celery import CeleryQueue
 from main.configs import etl_config
+
+PDC_CRON_END_MARGIN = timedelta(minutes=15)
 
 
 @shared_task
@@ -47,7 +49,10 @@ def extract_and_transform_pdc_latest_data():
     else:
         start_date = datetime.strptime(str(etl_config.PDC_START_DATE), "%Y-%m-%d")
 
-    end_date = datetime.now()
+    # PDC can save a hazard with a createDate a few seconds in the past. Without a margin, a hazard saved
+    # just after a run falls in a window already searched, and the next run starts after it.
+    # TODO: inspect again with more data; the margin is based on one case 4 s in the past
+    end_date = datetime.now() - PDC_CRON_END_MARGIN
 
     for event in HAZARD_TYPE_MAP.keys():
         data = PdcHazardInputMetadata(
