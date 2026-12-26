@@ -160,7 +160,8 @@ def load_data(
     pending_py_stac_qs = PyStacLoadData.objects.filter(
         status=PyStacLoadData.Status.PENDING,
         collection_id__in=available_collections_id,
-        **(load_filters or {}),
+        # Held rows (historical backfills) are skipped unless asked for: load_filters={"is_historical": True}
+        **{"is_historical": False, **(load_filters or {})},
     )
 
     bulk_mgr = BulkUpdateManager(["status"], chunk_size=500)

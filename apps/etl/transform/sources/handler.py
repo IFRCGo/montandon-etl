@@ -129,10 +129,13 @@ class BaseTransformerHandler(abc.ABC, typing.Generic[Transformer, TransformerSch
 
             cls.load_stac_item_to_queue(transform_obj, transformed_items)
             summary = transformer.transform_summary
-            transform_obj.metadata["summary"] = {
-                "failed_rows": summary.failed_rows,
-                "total_rows": summary.total_rows,
-                "skipped_rows": summary.skipped_rows,
+            # The Transform row is reused, so the metadata of a previous run is replaced
+            transform_obj.metadata = {
+                "summary": {
+                    "failed_rows": summary.failed_rows,
+                    "total_rows": summary.total_rows,
+                    "skipped_rows": summary.skipped_rows,
+                }
             }
 
             success_percentage = cls.get_success_percentage(summary.failed_rows, summary.skipped_rows, summary.total_rows)
@@ -141,7 +144,8 @@ class BaseTransformerHandler(abc.ABC, typing.Generic[Transformer, TransformerSch
                 transform_obj.mark_as_ended(Transform.Status.SUCCESS, update_fields=["metadata"])
             else:
                 transform_obj.mark_as_ended(Transform.Status.FAILED, update_fields=["metadata"])
-                PyStacLoadData.objects.filter(transform_id=transform_obj).delete()
+                # Only this attempt's rows: the Transform row is reused, so earlier rows come from a previous run
+                PyStacLoadData.objects.filter(transform_id=transform_obj, created_at__gte=transform_obj.started_at).delete()
             logger.info("Transformation ended")
 
             # Clean up tmp files
@@ -162,6 +166,8 @@ class BaseTransformerHandler(abc.ABC, typing.Generic[Transformer, TransformerSch
     @classmethod
     def load_stac_item_to_queue(cls, transform_obj: Transform, transform_items):
         logger.info("Loading data into queue")
+        # Copied onto each load row, so the loader skips held rows with an index instead of joining the extraction
+        is_historical = bool((transform_obj.extraction.metadata or {}).get("is_historical"))
         bulk_mgr = BulkCreateManager(chunk_size=50)
         for item in transform_items:
             # FIXME: We need to check if we have collection_id
@@ -176,6 +182,7 @@ class BaseTransformerHandler(abc.ABC, typing.Generic[Transformer, TransformerSch
             bulk_mgr.add(
                 PyStacLoadData(
                     transform_id=transform_obj,
+                    is_historical=is_historical,
                     collection_id=item.collection_id,
                     trace_id=get_trace_id(transform_obj),
                     item=transformed_item_dict,

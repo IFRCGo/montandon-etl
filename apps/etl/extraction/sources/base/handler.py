@@ -7,6 +7,7 @@ from typing import Any, Callable, Optional
 
 import pydantic
 import requests
+from celery.exceptions import Retry
 from django.db import models
 from django.utils.functional import cached_property
 
@@ -98,7 +99,7 @@ class BaseExtraction:
             parent_id=parent_id,
             metadata=metadata,
             attempt_no=0,
-            resp_code=0,
+            resp_code=None,
         )
 
     @classmethod
@@ -169,9 +170,9 @@ class BaseExtraction:
             cls._update_instance_status(instance, ExtractionData.Status.IN_PROGRESS)
 
             response = requests.get(url, params=params, headers=headers, timeout=timeout)
-            response.raise_for_status()
             instance.resp_code = response.status_code
             instance.save(update_fields=["resp_code"])
+            response.raise_for_status()
 
             # FIXME: Handle 204
             if response.status_code == 200 or response.status_code == 204:
@@ -286,6 +287,15 @@ class BaseExtractionV2(typing.Generic[ExtractionMetadataTypeVar]):
             )
         return extraction_object
 
+    def _is_expected_not_found(self, response: requests.Response) -> bool:
+        """A 404 that is a normal answer of the source, so it isn't logged as an error"""
+        return False
+
+    def _record_resp_code(self, response: requests.Response):
+        # Saved before any raise, so a failed attempt keeps the status it got; NULL means no response arrived
+        self.extraction_object.resp_code = response.status_code
+        self.extraction_object.save(update_fields=["resp_code"])
+
     def _extraction_fetch_graphql(self, url: str, payload: dict, headers: Optional[dict] = None, timeout: int = 30) -> bool:
         if not payload or "query" not in payload:
             return False
@@ -295,8 +305,8 @@ class BaseExtractionV2(typing.Generic[ExtractionMetadataTypeVar]):
             logger.error("Request timed out", exc_info=True, extra=log_extra({"source": self.extraction_object.source}))
             raise e
 
+        self._record_resp_code(response)
         response.raise_for_status()
-        self.extraction_object.resp_code = response.status_code
 
         if response.status_code in [200, 204]:
             response_data = self._extraction_store_data(
@@ -334,7 +344,9 @@ class BaseExtractionV2(typing.Generic[ExtractionMetadataTypeVar]):
             )
             raise e
 
-        if response.status_code == 404:
+        self._record_resp_code(response)
+
+        if response.status_code == 404 and not self._is_expected_not_found(response):
             logger.error(
                 "The requested url not found",
                 extra=log_extra({"url": url, "source": self.source_enum}),
@@ -343,12 +355,10 @@ class BaseExtractionV2(typing.Generic[ExtractionMetadataTypeVar]):
 
         # NOTE: Handle Ratelimit manually
         if response.status_code in self.RETRY_STATUS_CODE:
-            retry_after = response.headers.get("Retry-After", None)
-            retry_after = retry_after and int(retry_after)
-            raise RateLimitError(retry_after=retry_after)
+            # NOTE: handle_extract_error falls back to the backoff when the value isn't whole seconds (eg: a date)
+            raise RateLimitError(retry_after=response.headers.get("Retry-After", None))
 
         response.raise_for_status()
-        self.extraction_object.resp_code = response.status_code
 
         if response.status_code in [200, 204]:
             response_data = self._extraction_store_data(
@@ -382,7 +392,7 @@ class BaseExtractionV2(typing.Generic[ExtractionMetadataTypeVar]):
             parent=parent_extraction,
             metadata=metadata.model_dump(),
             attempt_no=0,
-            resp_code=0,
+            resp_code=None,
         )
 
         if add_to_queue:
@@ -398,13 +408,14 @@ class BaseExtractionV2(typing.Generic[ExtractionMetadataTypeVar]):
         if isinstance(exc, NoDataException):
             logger.warning("NoDataException raised for extraction %s", self.extraction_object.pk)
             self.extraction_object.source_validation_status = ExtractionData.ValidationStatus.NO_DATA
-            self.extraction_object.mark_as_ended(ExtractionData.Status.SUCCESS)
+            self.extraction_object.mark_as_ended(ExtractionData.Status.SUCCESS, update_fields=["source_validation_status"])
             return
 
         retries = self.celery_task.request.retries
 
         if isinstance(exc, RateLimitError):
-            if retries >= self.MAX_RATE_LIMIT_RETRY_LIMIT:
+            max_retries = self.MAX_RATE_LIMIT_RETRY_LIMIT
+            if retries >= max_retries:
                 logger.warning("Max retries reached for request error.")
                 self.extraction_object.mark_as_ended(ExtractionData.Status.FAILED)
                 return
@@ -430,7 +441,8 @@ class BaseExtractionV2(typing.Generic[ExtractionMetadataTypeVar]):
                 logger.warning(f"Rate limited. Retrying in {delay:.2f} seconds (backoff).")
 
         elif isinstance(exc, requests.exceptions.RequestException):
-            if retries >= self.MAX_RETRY_LIMIT:
+            max_retries = self.MAX_RETRY_LIMIT
+            if retries >= max_retries:
                 logger.warning("Max retries reached for request error.")
                 self.extraction_object.mark_as_ended(ExtractionData.Status.FAILED)
                 return
@@ -456,7 +468,14 @@ class BaseExtractionV2(typing.Generic[ExtractionMetadataTypeVar]):
 
         # Increment attempt_no
         ExtractionData.objects.filter(pk=self.extraction_object.pk).update(attempt_no=models.F("attempt_no") + 1)
-        raise self.celery_task.retry(exc=exc, countdown=delay)
+        try:
+            raise self.celery_task.retry(exc=exc, countdown=delay, max_retries=max_retries)
+        except Retry:
+            raise
+        except Exception:
+            # NOTE: retry() re-raises exc when the task is called directly or cannot be retried
+            self.extraction_object.mark_as_ended(ExtractionData.Status.FAILED)
+            raise
 
     def handle(self, retrigger: bool = False, failed_int: int | None = None):
         self.extraction_object.mark_as_started()

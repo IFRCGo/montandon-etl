@@ -121,6 +121,12 @@ app:
       pdc-extraction:
         enabled: true
         celeryArgs: ["-Q", "pdc-extraction", "--concurrency", "2", "--max-tasks-per-child", "25"]
+      pdc-historical-extraction:
+        enabled: true
+        celeryArgs: ["-Q", "pdc-historical-extraction", "--concurrency", "2", "--max-tasks-per-child", "25"]
+      pdc-historical-transform:
+        enabled: true
+        celeryArgs: ["-Q", "pdc-historical-transform", "--concurrency", "2", "--max-tasks-per-child", "25"]
     addons:
       beat:
         enabled: true
@@ -361,6 +367,57 @@ app:
           - type: rabbitmq
             metadata:
               queueName: pdc-extraction
+              # NOTE: Keep in sync with CELERY_RABBITMQ_VHOST
+              vhostName: celery
+              mode: QueueLength
+              value: "1000"
+            authenticationRef:
+              name: keda-trigger-auth-rabbitmq-conn
+
+    keda-scaledobject-pdc-historical-extraction:
+      apiVersion: keda.sh/v1alpha1
+      kind: ScaledObject
+      metadata:
+        name: monty-autoscaler-pdc-historical-extraction
+        annotations:
+          argocd.argoproj.io/sync-wave: "40"
+      spec:
+        scaleTargetRef:
+          name: '{{ include "banjo.fullname" $ }}-worker-pdc-historical-extraction'
+        # Each worker process pauses between its PDC requests, so the replica count sets the total request rate
+        minReplicaCount: 2
+        maxReplicaCount: 2
+        pollingInterval: 5
+        cooldownPeriod: 30
+        triggers:
+          - type: rabbitmq
+            metadata:
+              queueName: pdc-historical-extraction
+              # NOTE: Keep in sync with CELERY_RABBITMQ_VHOST
+              vhostName: celery
+              mode: QueueLength
+              value: "1000"
+            authenticationRef:
+              name: keda-trigger-auth-rabbitmq-conn
+
+    keda-scaledobject-pdc-historical-transform:
+      apiVersion: keda.sh/v1alpha1
+      kind: ScaledObject
+      metadata:
+        name: monty-autoscaler-pdc-historical-transform
+        annotations:
+          argocd.argoproj.io/sync-wave: "40"
+      spec:
+        scaleTargetRef:
+          name: '{{ include "banjo.fullname" $ }}-worker-pdc-historical-transform'
+        minReplicaCount: 1
+        maxReplicaCount: 8
+        pollingInterval: 5
+        cooldownPeriod: 30
+        triggers:
+          - type: rabbitmq
+            metadata:
+              queueName: pdc-historical-transform
               # NOTE: Keep in sync with CELERY_RABBITMQ_VHOST
               vhostName: celery
               mode: QueueLength

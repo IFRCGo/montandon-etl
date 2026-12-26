@@ -111,17 +111,18 @@ def run_transform_retrigger(transform_objects_ids: List[int]) -> None:
         id__in=transform_objects_ids,
     )
     if failed_transform_objects.exists():
-        failed_transform_objects.update(status=Transform.Status.PENDING)
-        pdc_exposure_list_ids = set()
+        failed_transform_objects.update(status=Transform.Status.PENDING, started_at=None, ended_at=None)
+        pdc_exposure_lists: dict[int, ExtractionData] = {}
         for obj in failed_transform_objects.select_related("extraction"):
             if obj.extraction.source == ExtractionData.Source.PDC:
                 # NOTE: PDC is transformed once per EXPOSURE_LIST (with all the snapshots)
-                pdc_exposure_list_ids.add(PDCTransformHandler.get_exposure_list_extraction(obj.extraction).pk)
+                exposure_list = PDCTransformHandler.get_exposure_list_extraction(obj.extraction)
+                pdc_exposure_lists[exposure_list.pk] = exposure_list
                 continue
             transform_class = source_transform_map[obj.extraction.source]
             transform_class.task.delay(obj.extraction.id)
-        for exposure_list_id in pdc_exposure_list_ids:
-            PDCTransformHandler.task.delay(exposure_list_id)
+        for exposure_list in pdc_exposure_lists.values():
+            PDCTransformHandler.task.apply_async((exposure_list.pk,), queue=PDCTransformHandler.get_queue(exposure_list))
 
 
 @shared_task
@@ -144,9 +145,13 @@ def trigger_pdc_transform(trace_ids: List[int], exposure_list_ids: List[int] | N
     for transform_obj in failed_transform_objs:
         list_ids.add(PDCTransformHandler.get_exposure_list_extraction(transform_obj.extraction).pk)
 
-    failed_transform_objs.update(status=Transform.Status.PENDING)
-    for list_id in list_ids:
-        PDCTransformHandler.task.delay(list_id)
+    failed_transform_objs.update(status=Transform.Status.PENDING, started_at=None, ended_at=None)
+    for exposure_list in ExtractionData.objects.filter(id__in=list_ids).only("id", "metadata"):
+        PDCTransformHandler.task.apply_async((exposure_list.pk,), queue=PDCTransformHandler.get_queue(exposure_list))
+
+
+def _get_pdc_task(obj: ExtractionData):
+    return PDCExtractionV2.task.si(obj.pk).set(queue=PDCExtractionV2.get_queue(obj))
 
 
 @shared_task
@@ -165,7 +170,10 @@ def run_pipeline_retrigger(extraction_objects_ids: List[int]) -> None:
             if obj.status == ExtractionData.Status.SUCCESS:
                 continue
             obj.status = ExtractionData.Status.PENDING
-            obj.save(update_fields=["status"])
+            # Cleared so the row doesn't show the previous attempt's times until the new attempt sets them
+            obj.started_at = None
+            obj.ended_at = None
+            obj.save(update_fields=["status", "started_at", "ended_at"])
 
             extraction_class = source_extraction_map[obj.source]
             if extraction_class in [GdacsExtraction, USGSExtraction]:  # nested extraction
@@ -186,20 +194,34 @@ def run_pipeline_retrigger(extraction_objects_ids: List[int]) -> None:
             | set(pdc_list_objects.values_list("trace", flat=True))
             | set(pdc_detail_objects.values_list("trace", flat=True))
         )
-        pdc_hazard_objects = [PDCExtractionV2.task.si(obj.id) for obj in pdc_hazard_objects]
-        polygon_tasks = [PDCExtractionV2.task.si(obj.id) for obj in pdc_polygon_objects]
-        list_tasks = [PDCExtractionV2.task.si(obj.id) for obj in pdc_list_objects]
-        detail_tasks = [PDCExtractionV2.task.si(obj.id) for obj in pdc_detail_objects]
-        # NOTE: Retriggered exposure details are transformed (with all the snapshots) via their EXPOSURE_LIST
-        exposure_list_ids = list(set(pdc_detail_objects.values_list("parent_id", flat=True)))
+        # NOTE: Retriggered exposure details are transformed (with all the snapshots) via their EXPOSURE_LIST.
+        # A retriggered polygon only fixes the map asset in the database. Its hazard must be transformed again
+        # to put the map in STAC. Only lists that are already extracted (SUCCESS) are added here: the others
+        # are transformed by their own task once extracted.
+        exposure_list_ids = list(
+            set(pdc_detail_objects.values_list("parent_id", flat=True))
+            | set(
+                ExtractionData.objects.filter(
+                    id__in=[obj.metadata.get("polygon", {}).get("exposure_obj_id") for obj in pdc_polygon_objects],
+                    status=ExtractionData.Status.SUCCESS,
+                ).values_list("id", flat=True)
+            )
+        )
+
+        transform_task = trigger_pdc_transform.si(trace_ids, exposure_list_ids)
+
+        def get_tasks(objects) -> list:
+            # NOTE: The transform is also each step's errback: a failed step stops the steps after it,
+            # and the data re-fetched before the failure must still reach STAC
+            return [_get_pdc_task(obj).on_error(transform_task) for obj in objects]
 
         pdc_retrigger_workflow = chord(
-            pdc_hazard_objects,
+            get_tasks(pdc_hazard_objects),
             chain(
-                group(polygon_tasks),
-                group(list_tasks),
-                group(detail_tasks),
-                trigger_pdc_transform.si(trace_ids, exposure_list_ids),
+                group(get_tasks(pdc_polygon_objects)),
+                group(get_tasks(pdc_list_objects)),
+                group(get_tasks(pdc_detail_objects)),
+                transform_task.clone(),
             ),
         )
         pdc_retrigger_workflow.apply_async()

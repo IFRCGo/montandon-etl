@@ -1,0 +1,538 @@
+interactions:
+- request:
+    body: '{"pagination": {"page": 1, "pagesize": 100}, "restrictions": [[{"searchType":
+      "GREATER_THAN", "createDate": "1748735999999", "typeId": null, "categoryId":
+      null}, {"searchType": "EQUALS", "createDate": null, "typeId": "VOLCANO", "categoryId":
+      null}, {"searchType": "LESS_THAN", "createDate": "1754006400000", "typeId":
+      null, "categoryId": null}, {"searchType": "EQUALS", "createDate": null, "typeId":
+      null, "categoryId": "EVENT"}]], "order": {"orderlist": {"createDate": "ASC",
+      "hazardId": "ASC"}}}'
+    headers:
+      Content-Type:
+      - application/json
+    method: POST
+    uri: https://sentry.pdc.org/hp_srv/services/hazards/t/json/search_hazard
+  response:
+    body:
+      string: '[{"app_ID": 0, "app_IDs": "2113", "autoexpire": "Y", "category_ID":
+        "EVENT", "charter_Uri": "", "comment_Text": "341090", "create_Date": "1751031662250",
+        "creator": "D2P2", "end_Date": "1752842455468", "glide_Uri": "", "hazard_ID":
+        352320, "hazard_Name": "Volcano - Popocatepetl, Mexico", "last_Update": "1752410471356",
+        "latitude": 19.023, "longitude": -98.622, "master_Incident_ID": "130.1752410427695.1",
+        "message_ID": "130.1752410427695", "org_ID": -1, "severity_ID": "WARNING",
+        "snc_url": "https://hazardbrief.pdc.org/PRODUCTION/ui/index.html?uuid=62006159-a6da-45d8-b739-8d0940876fa1",
+        "start_Date": "1751031120000", "status": "A", "type_ID": "VOLCANO", "update_Date":
+        "1752410456630", "update_User": null, "product_total": "46", "uuid": "62006159-a6da-45d8-b739-8d0940876fa1",
+        "in_Dashboard": "", "areabrief_url": null, "description": "Volcanic activity
+        has been reported for Popocatepetl in Mexico, by the Volcanic Ash Advisory
+        Centre (VAAC) WASHINGTON on July 13, 2025, 12:28:00 GMT.\n\nThis volcanic
+        activity is reported based on aerial, satellite and/or ground observations.\nBased
+        on the limited data available, it is estimated that 1.62 Million people,  433,155
+        households, and $39.7 Billion (USD) of infrastructure*  are within 10 km (6
+        miles) and more likely to be adversely impacted, and that there is no concentrated
+        population between 10 km (6 miles) and 30 km (18 miles) of the volcano. Additional
+        information will be provided as it becomes available by official sources.\n\nVolcano
+        information sources for this report include: GOES-19. WEBCAM. NWP MODELS.
+        VOLCAT. \n\n*The cost represents the total replacement value of the infrastructure.\n",
+        "roles": []}, {"app_ID": 0, "app_IDs": "", "autoexpire": "Y", "category_ID":
+        "EVENT", "charter_Uri": "", "comment_Text": "", "create_Date": "1793314258778",
+        "creator": "apps.pdc.org", "end_Date": "1793316360000", "glide_Uri": "", "hazard_ID":
+        561447, "hazard_Name": "Water Contamination - Medstead, Canada", "last_Update":
+        "1793316545166", "latitude": 53.2982938360736, "longitude": -108.07872871092968,
+        "master_Incident_ID": "1787.1793315460868.0", "message_ID": "", "org_ID":
+        2, "severity_ID": "ADVISORY", "snc_url": "https://hazardbrief.pdc.org/PRODUCTION/ui/index.html?uuid=dff99115-8fde-4def-9b2e-a9e7e7b1c844",
+        "start_Date": "1793313797000", "status": "E", "type_ID": "BIOMEDICAL", "update_Date":
+        "1793315460882", "update_User": "apps.pdc.org", "product_total": "4", "uuid":
+        "dff99115-8fde-4def-9b2e-a9e7e7b1c844", "in_Dashboard": "0", "areabrief_url":
+        null, "description": "A Water Contamination has been reported by Meteorological
+        Service of Canada for October 29, 2026 22:43:17 UTC through October 29, 2026
+        23:26:00 UTC.\n\nIt is estimated that 107 people, 47 households, and $0 (USD)
+        of infrastructure* are within the affected area(s). Exposure estimates will
+        be refined as additional data from official sources becomes available.\n\nEvent
+        Summary*:\nA Precautionary Drinking Water Advisory (moderate severity, immediate,
+        observed) has been issued for the entire Village of Medstead, Canada. It applies
+        to all community members and anyone who accesses water from the Village of
+        Medstead public water system. The advisory is in effect until further notice.
+        Follow the protective actions below and await official updates.\n\n*The cost
+        represents the total replacement value of the infrastructure.", "roles": []}]'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/mags/1/json/get_mags?hazard_id=352320
+  response:
+    body:
+      string: '{"type": "FeatureCollection", "features": [{"type": "Feature", "geometry":
+        {"type": "Polygon", "coordinates": [[[-98.7, 19.0], [-98.6, 19.0], [-98.6,
+        19.1], [-98.7, 19.0]]]}, "properties": {}}]}'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/mags/1/json/get_mags?hazard_id=561447
+  response:
+    body:
+      string: '{"type": "FeatureCollection", "features": [{"type": "Feature", "geometry":
+        {"type": "Polygon", "coordinates": [[[-98.7, 19.0], [-98.6, 19.0], [-98.6,
+        19.1], [-98.7, 19.0]]]}, "properties": {}}]}'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/hazard/62006159-a6da-45d8-b739-8d0940876fa1/exposure
+  response:
+    body:
+      string: '["1751032040.9863468"]'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/hazard/62006159-a6da-45d8-b739-8d0940876fa1/exposure/1751032040.9863468
+  response:
+    body:
+      string: '{"error": "x"}'
+    headers: {}
+    status:
+      code: 500
+      message: Internal Server Error
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/hazard/62006159-a6da-45d8-b739-8d0940876fa1/exposure/1751032040.9863468
+  response:
+    body:
+      string: '{"error": "x"}'
+    headers: {}
+    status:
+      code: 500
+      message: Internal Server Error
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/hazard/62006159-a6da-45d8-b739-8d0940876fa1/exposure/1751032040.9863468
+  response:
+    body:
+      string: '{"error": "x"}'
+    headers: {}
+    status:
+      code: 500
+      message: Internal Server Error
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/hazard/62006159-a6da-45d8-b739-8d0940876fa1/exposure/1751032040.9863468
+  response:
+    body:
+      string: '{"error": "x"}'
+    headers: {}
+    status:
+      code: 500
+      message: Internal Server Error
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/hazard/dff99115-8fde-4def-9b2e-a9e7e7b1c844/exposure
+  response:
+    body:
+      string: '[]'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/hazard/62006159-a6da-45d8-b739-8d0940876fa1/exposure/1751032040.9863468
+  response:
+    body:
+      string: '{"totalByAdmin": [{"country": "MEX", "capital": {"total": {"valueFormatted":
+        "39.7 Billion", "valueFormattedNoTrunc": "39,725,685,500", "valueRounded":
+        39700000000.0, "value": 39725685500.0}, "school": {"valueFormatted": "46",
+        "valueFormattedNoTrunc": "46", "valueRounded": 46, "value": 46}, "hospital":
+        {"valueFormatted": "26", "valueFormattedNoTrunc": "26", "valueRounded": 26,
+        "value": 26}}, "foodNeeds": {"valueFormatted": "1.23 Billion", "valueFormattedNoTrunc":
+        "1,234,800,000", "valueRounded": 1230000000.0, "value": 1234800000.0}, "wasteNeedsUnit":
+        "100 liter", "population": {"total90_94": {"valueFormatted": "2,430", "valueFormattedNoTrunc":
+        "2,430", "valueRounded": 2430, "value": 2430}, "vulnerable15_64": {"valueFormatted":
+        "394,548", "valueFormattedNoTrunc": "394,548", "valueRounded": 394548, "value":
+        394548}, "total20_24": {"valueFormatted": "137,700", "valueFormattedNoTrunc":
+        "137,700", "valueRounded": 137700, "value": 137700}, "total45_49": {"valueFormatted":
+        "98,334", "valueFormattedNoTrunc": "98,334", "valueRounded": 98334, "value":
+        98334}, "total65_Plus": {"valueFormatted": "129,276", "valueFormattedNoTrunc":
+        "129,276", "valueRounded": 129276, "value": 129276}, "total60_64": {"valueFormatted":
+        "62,370", "valueFormattedNoTrunc": "62,370", "valueRounded": 62370, "value":
+        62370}, "vulnerable65_Plus": {"valueFormatted": "46,922", "valueFormattedNoTrunc":
+        "46,922.4", "valueRounded": 46922, "value": 46922.4}, "total85_89": {"valueFormatted":
+        "7,128", "valueFormattedNoTrunc": "7,128", "valueRounded": 7128, "value":
+        7128}, "total0_14": {"valueFormatted": "403,704", "valueFormattedNoTrunc":
+        "403,704", "valueRounded": 403704, "value": 403704}, "total15_19": {"valueFormatted":
+        "139,320", "valueFormattedNoTrunc": "139,320", "valueRounded": 139320, "value":
+        139320}, "total": {"valueFormatted": "1.62 Million", "valueFormattedNoTrunc":
+        "1,620,000", "valueRounded": 1620000.0, "value": 1620000.0}, "vulnerable":
+        {"valueFormatted": "588,000", "valueFormattedNoTrunc": "588,000", "valueRounded":
+        588000, "value": 588000}, "total30_34": {"valueFormatted": "127,818", "valueFormattedNoTrunc":
+        "127,818", "valueRounded": 127818, "value": 127818}, "total55_59": {"valueFormatted":
+        "76,464", "valueFormattedNoTrunc": "76,464", "valueRounded": 76464, "value":
+        76464}, "total70_74": {"valueFormatted": "34,182", "valueFormattedNoTrunc":
+        "34,182", "valueRounded": 34182, "value": 34182}, "total95_99": {"valueFormatted":
+        "486", "valueFormattedNoTrunc": "486", "valueRounded": 486, "value": 486},
+        "total25_29": {"valueFormatted": "132,354", "valueFormattedNoTrunc": "132,354",
+        "valueRounded": 132354, "value": 132354}, "total40_44": {"valueFormatted":
+        "106,434", "valueFormattedNoTrunc": "106,434", "valueRounded": 106434, "value":
+        106434}, "total65_69": {"valueFormatted": "47,304", "valueFormattedNoTrunc":
+        "47,304", "valueRounded": 47304, "value": 47304}, "households": {"valueFormatted":
+        "433,000", "valueFormattedNoTrunc": "433,155.08", "valueRounded": 433000,
+        "value": 433155.08021390374}, "total80_84": {"valueFormatted": "14,418", "valueFormattedNoTrunc":
+        "14,418", "valueRounded": 14418, "value": 14418}, "total10_14": {"valueFormatted":
+        "140,616", "valueFormattedNoTrunc": "140,616", "valueRounded": 140616, "value":
+        140616}, "total100AndOver": {"valueFormatted": "0", "valueFormattedNoTrunc":
+        "0", "valueRounded": 0, "value": 0}, "total35_39": {"valueFormatted": "116,640",
+        "valueFormattedNoTrunc": "116,640", "valueRounded": 116640, "value": 116640},
+        "total0_4": {"valueFormatted": "128,790", "valueFormattedNoTrunc": "128,790",
+        "valueRounded": 128790, "value": 128790}, "vulnerable0_14": {"valueFormatted":
+        "146,530", "valueFormattedNoTrunc": "146,529.6", "valueRounded": 146530, "value":
+        146529.6}, "total15_64": {"valueFormatted": "1,087,020", "valueFormattedNoTrunc":
+        "1,087,020", "valueRounded": 1087020, "value": 1087020.0}, "total50_54": {"valueFormatted":
+        "89,586", "valueFormattedNoTrunc": "89,586", "valueRounded": 89586, "value":
+        89586}, "total75_79": {"valueFormatted": "23,328", "valueFormattedNoTrunc":
+        "23,328", "valueRounded": 23328, "value": 23328}, "total5_9": {"valueFormatted":
+        "134,298", "valueFormattedNoTrunc": "134,298", "valueRounded": 134298, "value":
+        134298}}, "waterNeeds": {"valueFormatted": "1.76 Million", "valueFormattedNoTrunc":
+        "1,764,000", "valueRounded": 1760000.0, "value": 1764000.0}, "shelterNeeds":
+        {"valueFormatted": "2.02 Million", "valueFormattedNoTrunc": "2,028,600", "valueRounded":
+        2020000.0, "value": 2028600.0}, "admin1": null, "admin2": null, "waterNeedsUnit":
+        "liter", "shelterNeedsUnit": "sq meters", "admin0": "Mexico", "wasteNeeds":
+        {"valueFormatted": "58,800", "valueFormattedNoTrunc": "58,800", "valueRounded":
+        58800, "value": 58800}, "foodNeedsUnit": "CAL"}], "capital": {"total": {"valueFormatted":
+        "39.7 Billion", "valueFormattedNoTrunc": "39,725,685,500", "valueRounded":
+        39700000000.0, "value": 39725685500.0}, "school": {"valueFormatted": "46",
+        "valueFormattedNoTrunc": "46", "valueRounded": 46, "value": 46}, "hospital":
+        {"valueFormatted": "26", "valueFormattedNoTrunc": "26", "valueRounded": 26,
+        "value": 26}}, "foodNeeds": {"valueFormatted": "1.23 Billion", "valueFormattedNoTrunc":
+        "1,234,800,000", "valueRounded": 1230000000.0, "value": 1234800000.0}, "wasteNeedsUnit":
+        "100 liter", "hazardUuid": "62006159-a6da-45d8-b739-8d0940876fa1", "hazardType":
+        "VOLCANO", "version": "1", "population": {"total90_94": {"valueFormatted":
+        "2,430", "valueFormattedNoTrunc": "2,430", "valueRounded": 2430, "value":
+        2430}, "vulnerable15_64": {"valueFormatted": "394,548", "valueFormattedNoTrunc":
+        "394,548", "valueRounded": 394548, "value": 394548}, "total20_24": {"valueFormatted":
+        "137,700", "valueFormattedNoTrunc": "137,700", "valueRounded": 137700, "value":
+        137700}, "total45_49": {"valueFormatted": "98,334", "valueFormattedNoTrunc":
+        "98,334", "valueRounded": 98334, "value": 98334}, "total65_Plus": {"valueFormatted":
+        "129,276", "valueFormattedNoTrunc": "129,276", "valueRounded": 129276, "value":
+        129276}, "total60_64": {"valueFormatted": "62,370", "valueFormattedNoTrunc":
+        "62,370", "valueRounded": 62370, "value": 62370}, "vulnerable65_Plus": {"valueFormatted":
+        "46,922", "valueFormattedNoTrunc": "46,922.4", "valueRounded": 46922, "value":
+        46922.4}, "total85_89": {"valueFormatted": "7,128", "valueFormattedNoTrunc":
+        "7,128", "valueRounded": 7128, "value": 7128}, "total0_14": {"valueFormatted":
+        "403,704", "valueFormattedNoTrunc": "403,704", "valueRounded": 403704, "value":
+        403704}, "total15_19": {"valueFormatted": "139,320", "valueFormattedNoTrunc":
+        "139,320", "valueRounded": 139320, "value": 139320}, "total": {"valueFormatted":
+        "1.62 Million", "valueFormattedNoTrunc": "1,620,000", "valueRounded": 1620000.0,
+        "value": 1620000.0}, "vulnerable": {"valueFormatted": "588,000", "valueFormattedNoTrunc":
+        "588,000", "valueRounded": 588000, "value": 588000}, "total30_34": {"valueFormatted":
+        "127,818", "valueFormattedNoTrunc": "127,818", "valueRounded": 127818, "value":
+        127818}, "total55_59": {"valueFormatted": "76,464", "valueFormattedNoTrunc":
+        "76,464", "valueRounded": 76464, "value": 76464}, "total70_74": {"valueFormatted":
+        "34,182", "valueFormattedNoTrunc": "34,182", "valueRounded": 34182, "value":
+        34182}, "total95_99": {"valueFormatted": "486", "valueFormattedNoTrunc": "486",
+        "valueRounded": 486, "value": 486}, "total25_29": {"valueFormatted": "132,354",
+        "valueFormattedNoTrunc": "132,354", "valueRounded": 132354, "value": 132354},
+        "total40_44": {"valueFormatted": "106,434", "valueFormattedNoTrunc": "106,434",
+        "valueRounded": 106434, "value": 106434}, "total65_69": {"valueFormatted":
+        "47,304", "valueFormattedNoTrunc": "47,304", "valueRounded": 47304, "value":
+        47304}, "households": {"valueFormatted": "433,000", "valueFormattedNoTrunc":
+        "433,155.08", "valueRounded": 433000, "value": 433155.08021390374}, "total80_84":
+        {"valueFormatted": "14,418", "valueFormattedNoTrunc": "14,418", "valueRounded":
+        14418, "value": 14418}, "total10_14": {"valueFormatted": "140,616", "valueFormattedNoTrunc":
+        "140,616", "valueRounded": 140616, "value": 140616}, "total100AndOver": {"valueFormatted":
+        "0", "valueFormattedNoTrunc": "0", "valueRounded": 0, "value": 0}, "total35_39":
+        {"valueFormatted": "116,640", "valueFormattedNoTrunc": "116,640", "valueRounded":
+        116640, "value": 116640}, "total0_4": {"valueFormatted": "128,790", "valueFormattedNoTrunc":
+        "128,790", "valueRounded": 128790, "value": 128790}, "vulnerable0_14": {"valueFormatted":
+        "146,530", "valueFormattedNoTrunc": "146,529.6", "valueRounded": 146530, "value":
+        146529.6}, "total15_64": {"valueFormatted": "1,087,020", "valueFormattedNoTrunc":
+        "1,087,020", "valueRounded": 1087020, "value": 1087020.0}, "total50_54": {"valueFormatted":
+        "89,586", "valueFormattedNoTrunc": "89,586", "valueRounded": 89586, "value":
+        89586}, "total75_79": {"valueFormatted": "23,328", "valueFormattedNoTrunc":
+        "23,328", "valueRounded": 23328, "value": 23328}, "total5_9": {"valueFormatted":
+        "134,298", "valueFormattedNoTrunc": "134,298", "valueRounded": 134298, "value":
+        134298}}, "totalByCountry": [{"country": "MEX", "capital": {"total": {"valueFormatted":
+        "39.7 Billion", "valueFormattedNoTrunc": "39,725,685,500", "valueRounded":
+        39700000000.0, "value": 39725685500.0}, "school": {"valueFormatted": "46",
+        "valueFormattedNoTrunc": "46", "valueRounded": 46, "value": 46}, "hospital":
+        {"valueFormatted": "26", "valueFormattedNoTrunc": "26", "valueRounded": 26,
+        "value": 26}}, "foodNeeds": {"valueFormatted": "1.23 Billion", "valueFormattedNoTrunc":
+        "1,234,800,000", "valueRounded": 1230000000.0, "value": 1234800000.0}, "wasteNeedsUnit":
+        "100 liter", "population": {"total90_94": {"valueFormatted": "2,430", "valueFormattedNoTrunc":
+        "2,430", "valueRounded": 2430, "value": 2430}, "vulnerable15_64": {"valueFormatted":
+        "394,548", "valueFormattedNoTrunc": "394,548", "valueRounded": 394548, "value":
+        394548}, "total20_24": {"valueFormatted": "137,700", "valueFormattedNoTrunc":
+        "137,700", "valueRounded": 137700, "value": 137700}, "total45_49": {"valueFormatted":
+        "98,334", "valueFormattedNoTrunc": "98,334", "valueRounded": 98334, "value":
+        98334}, "total65_Plus": {"valueFormatted": "129,276", "valueFormattedNoTrunc":
+        "129,276", "valueRounded": 129276, "value": 129276}, "total60_64": {"valueFormatted":
+        "62,370", "valueFormattedNoTrunc": "62,370", "valueRounded": 62370, "value":
+        62370}, "vulnerable65_Plus": {"valueFormatted": "46,922", "valueFormattedNoTrunc":
+        "46,922.4", "valueRounded": 46922, "value": 46922.4}, "total85_89": {"valueFormatted":
+        "7,128", "valueFormattedNoTrunc": "7,128", "valueRounded": 7128, "value":
+        7128}, "total0_14": {"valueFormatted": "403,704", "valueFormattedNoTrunc":
+        "403,704", "valueRounded": 403704, "value": 403704}, "total15_19": {"valueFormatted":
+        "139,320", "valueFormattedNoTrunc": "139,320", "valueRounded": 139320, "value":
+        139320}, "total": {"valueFormatted": "1.62 Million", "valueFormattedNoTrunc":
+        "1,620,000", "valueRounded": 1620000.0, "value": 1620000.0}, "vulnerable":
+        {"valueFormatted": "588,000", "valueFormattedNoTrunc": "588,000", "valueRounded":
+        588000, "value": 588000}, "total30_34": {"valueFormatted": "127,818", "valueFormattedNoTrunc":
+        "127,818", "valueRounded": 127818, "value": 127818}, "total55_59": {"valueFormatted":
+        "76,464", "valueFormattedNoTrunc": "76,464", "valueRounded": 76464, "value":
+        76464}, "total70_74": {"valueFormatted": "34,182", "valueFormattedNoTrunc":
+        "34,182", "valueRounded": 34182, "value": 34182}, "total95_99": {"valueFormatted":
+        "486", "valueFormattedNoTrunc": "486", "valueRounded": 486, "value": 486},
+        "total25_29": {"valueFormatted": "132,354", "valueFormattedNoTrunc": "132,354",
+        "valueRounded": 132354, "value": 132354}, "total40_44": {"valueFormatted":
+        "106,434", "valueFormattedNoTrunc": "106,434", "valueRounded": 106434, "value":
+        106434}, "total65_69": {"valueFormatted": "47,304", "valueFormattedNoTrunc":
+        "47,304", "valueRounded": 47304, "value": 47304}, "households": {"valueFormatted":
+        "433,000", "valueFormattedNoTrunc": "433,155.08", "valueRounded": 433000,
+        "value": 433155.08021390374}, "total80_84": {"valueFormatted": "14,418", "valueFormattedNoTrunc":
+        "14,418", "valueRounded": 14418, "value": 14418}, "total10_14": {"valueFormatted":
+        "140,616", "valueFormattedNoTrunc": "140,616", "valueRounded": 140616, "value":
+        140616}, "total100AndOver": {"valueFormatted": "0", "valueFormattedNoTrunc":
+        "0", "valueRounded": 0, "value": 0}, "total35_39": {"valueFormatted": "116,640",
+        "valueFormattedNoTrunc": "116,640", "valueRounded": 116640, "value": 116640},
+        "total0_4": {"valueFormatted": "128,790", "valueFormattedNoTrunc": "128,790",
+        "valueRounded": 128790, "value": 128790}, "vulnerable0_14": {"valueFormatted":
+        "146,530", "valueFormattedNoTrunc": "146,529.6", "valueRounded": 146530, "value":
+        146529.6}, "total15_64": {"valueFormatted": "1,087,020", "valueFormattedNoTrunc":
+        "1,087,020", "valueRounded": 1087020, "value": 1087020.0}, "total50_54": {"valueFormatted":
+        "89,586", "valueFormattedNoTrunc": "89,586", "valueRounded": 89586, "value":
+        89586}, "total75_79": {"valueFormatted": "23,328", "valueFormattedNoTrunc":
+        "23,328", "valueRounded": 23328, "value": 23328}, "total5_9": {"valueFormatted":
+        "134,298", "valueFormattedNoTrunc": "134,298", "valueRounded": 134298, "value":
+        134298}}, "waterNeeds": {"valueFormatted": "1.76 Million", "valueFormattedNoTrunc":
+        "1,764,000", "valueRounded": 1760000.0, "value": 1764000.0}, "shelterNeeds":
+        {"valueFormatted": "2.02 Million", "valueFormattedNoTrunc": "2,028,600", "valueRounded":
+        2020000.0, "value": 2028600.0}, "admin1": null, "admin2": null, "waterNeedsUnit":
+        "liter", "shelterNeedsUnit": "sq meters", "admin0": "Mexico", "wasteNeeds":
+        {"valueFormatted": "58,800", "valueFormattedNoTrunc": "58,800", "valueRounded":
+        58800, "value": 58800}, "foodNeedsUnit": "CAL"}], "exposureDescription": "PDC
+        Volcano Hazard Zone", "waterNeeds": {"valueFormatted": "1.76 Million", "valueFormattedNoTrunc":
+        "1,764,000", "valueRounded": 1760000.0, "value": 1764000.0}, "shelterNeeds":
+        {"valueFormatted": "2.02 Million", "valueFormattedNoTrunc": "2,028,600", "valueRounded":
+        2020000.0, "value": 2028600.0}, "waterNeedsUnit": "liter", "shelterNeedsUnit":
+        "sq meters", "wasteNeeds": {"valueFormatted": "58,800", "valueFormattedNoTrunc":
+        "58,800", "valueRounded": 58800, "value": 58800}, "foodNeedsUnit": "CAL",
+        "timestamp": "1751032040.9863468"}'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/hazard/62006159-a6da-45d8-b739-8d0940876fa1/exposure/1751032040.9863468
+  response:
+    body:
+      string: '{"totalByAdmin": [{"country": "MEX", "capital": {"total": {"valueFormatted":
+        "39.7 Billion", "valueFormattedNoTrunc": "39,725,685,500", "valueRounded":
+        39700000000.0, "value": 39725685500.0}, "school": {"valueFormatted": "46",
+        "valueFormattedNoTrunc": "46", "valueRounded": 46, "value": 46}, "hospital":
+        {"valueFormatted": "26", "valueFormattedNoTrunc": "26", "valueRounded": 26,
+        "value": 26}}, "foodNeeds": {"valueFormatted": "1.23 Billion", "valueFormattedNoTrunc":
+        "1,234,800,000", "valueRounded": 1230000000.0, "value": 1234800000.0}, "wasteNeedsUnit":
+        "100 liter", "population": {"total90_94": {"valueFormatted": "2,430", "valueFormattedNoTrunc":
+        "2,430", "valueRounded": 2430, "value": 2430}, "vulnerable15_64": {"valueFormatted":
+        "394,548", "valueFormattedNoTrunc": "394,548", "valueRounded": 394548, "value":
+        394548}, "total20_24": {"valueFormatted": "137,700", "valueFormattedNoTrunc":
+        "137,700", "valueRounded": 137700, "value": 137700}, "total45_49": {"valueFormatted":
+        "98,334", "valueFormattedNoTrunc": "98,334", "valueRounded": 98334, "value":
+        98334}, "total65_Plus": {"valueFormatted": "129,276", "valueFormattedNoTrunc":
+        "129,276", "valueRounded": 129276, "value": 129276}, "total60_64": {"valueFormatted":
+        "62,370", "valueFormattedNoTrunc": "62,370", "valueRounded": 62370, "value":
+        62370}, "vulnerable65_Plus": {"valueFormatted": "46,922", "valueFormattedNoTrunc":
+        "46,922.4", "valueRounded": 46922, "value": 46922.4}, "total85_89": {"valueFormatted":
+        "7,128", "valueFormattedNoTrunc": "7,128", "valueRounded": 7128, "value":
+        7128}, "total0_14": {"valueFormatted": "403,704", "valueFormattedNoTrunc":
+        "403,704", "valueRounded": 403704, "value": 403704}, "total15_19": {"valueFormatted":
+        "139,320", "valueFormattedNoTrunc": "139,320", "valueRounded": 139320, "value":
+        139320}, "total": {"valueFormatted": "1.62 Million", "valueFormattedNoTrunc":
+        "1,620,000", "valueRounded": 1620000.0, "value": 1620000.0}, "vulnerable":
+        {"valueFormatted": "588,000", "valueFormattedNoTrunc": "588,000", "valueRounded":
+        588000, "value": 588000}, "total30_34": {"valueFormatted": "127,818", "valueFormattedNoTrunc":
+        "127,818", "valueRounded": 127818, "value": 127818}, "total55_59": {"valueFormatted":
+        "76,464", "valueFormattedNoTrunc": "76,464", "valueRounded": 76464, "value":
+        76464}, "total70_74": {"valueFormatted": "34,182", "valueFormattedNoTrunc":
+        "34,182", "valueRounded": 34182, "value": 34182}, "total95_99": {"valueFormatted":
+        "486", "valueFormattedNoTrunc": "486", "valueRounded": 486, "value": 486},
+        "total25_29": {"valueFormatted": "132,354", "valueFormattedNoTrunc": "132,354",
+        "valueRounded": 132354, "value": 132354}, "total40_44": {"valueFormatted":
+        "106,434", "valueFormattedNoTrunc": "106,434", "valueRounded": 106434, "value":
+        106434}, "total65_69": {"valueFormatted": "47,304", "valueFormattedNoTrunc":
+        "47,304", "valueRounded": 47304, "value": 47304}, "households": {"valueFormatted":
+        "433,000", "valueFormattedNoTrunc": "433,155.08", "valueRounded": 433000,
+        "value": 433155.08021390374}, "total80_84": {"valueFormatted": "14,418", "valueFormattedNoTrunc":
+        "14,418", "valueRounded": 14418, "value": 14418}, "total10_14": {"valueFormatted":
+        "140,616", "valueFormattedNoTrunc": "140,616", "valueRounded": 140616, "value":
+        140616}, "total100AndOver": {"valueFormatted": "0", "valueFormattedNoTrunc":
+        "0", "valueRounded": 0, "value": 0}, "total35_39": {"valueFormatted": "116,640",
+        "valueFormattedNoTrunc": "116,640", "valueRounded": 116640, "value": 116640},
+        "total0_4": {"valueFormatted": "128,790", "valueFormattedNoTrunc": "128,790",
+        "valueRounded": 128790, "value": 128790}, "vulnerable0_14": {"valueFormatted":
+        "146,530", "valueFormattedNoTrunc": "146,529.6", "valueRounded": 146530, "value":
+        146529.6}, "total15_64": {"valueFormatted": "1,087,020", "valueFormattedNoTrunc":
+        "1,087,020", "valueRounded": 1087020, "value": 1087020.0}, "total50_54": {"valueFormatted":
+        "89,586", "valueFormattedNoTrunc": "89,586", "valueRounded": 89586, "value":
+        89586}, "total75_79": {"valueFormatted": "23,328", "valueFormattedNoTrunc":
+        "23,328", "valueRounded": 23328, "value": 23328}, "total5_9": {"valueFormatted":
+        "134,298", "valueFormattedNoTrunc": "134,298", "valueRounded": 134298, "value":
+        134298}}, "waterNeeds": {"valueFormatted": "1.76 Million", "valueFormattedNoTrunc":
+        "1,764,000", "valueRounded": 1760000.0, "value": 1764000.0}, "shelterNeeds":
+        {"valueFormatted": "2.02 Million", "valueFormattedNoTrunc": "2,028,600", "valueRounded":
+        2020000.0, "value": 2028600.0}, "admin1": null, "admin2": null, "waterNeedsUnit":
+        "liter", "shelterNeedsUnit": "sq meters", "admin0": "Mexico", "wasteNeeds":
+        {"valueFormatted": "58,800", "valueFormattedNoTrunc": "58,800", "valueRounded":
+        58800, "value": 58800}, "foodNeedsUnit": "CAL"}], "capital": {"total": {"valueFormatted":
+        "39.7 Billion", "valueFormattedNoTrunc": "39,725,685,500", "valueRounded":
+        39700000000.0, "value": 39725685500.0}, "school": {"valueFormatted": "46",
+        "valueFormattedNoTrunc": "46", "valueRounded": 46, "value": 46}, "hospital":
+        {"valueFormatted": "26", "valueFormattedNoTrunc": "26", "valueRounded": 26,
+        "value": 26}}, "foodNeeds": {"valueFormatted": "1.23 Billion", "valueFormattedNoTrunc":
+        "1,234,800,000", "valueRounded": 1230000000.0, "value": 1234800000.0}, "wasteNeedsUnit":
+        "100 liter", "hazardUuid": "62006159-a6da-45d8-b739-8d0940876fa1", "hazardType":
+        "VOLCANO", "version": "1", "population": {"total90_94": {"valueFormatted":
+        "2,430", "valueFormattedNoTrunc": "2,430", "valueRounded": 2430, "value":
+        2430}, "vulnerable15_64": {"valueFormatted": "394,548", "valueFormattedNoTrunc":
+        "394,548", "valueRounded": 394548, "value": 394548}, "total20_24": {"valueFormatted":
+        "137,700", "valueFormattedNoTrunc": "137,700", "valueRounded": 137700, "value":
+        137700}, "total45_49": {"valueFormatted": "98,334", "valueFormattedNoTrunc":
+        "98,334", "valueRounded": 98334, "value": 98334}, "total65_Plus": {"valueFormatted":
+        "129,276", "valueFormattedNoTrunc": "129,276", "valueRounded": 129276, "value":
+        129276}, "total60_64": {"valueFormatted": "62,370", "valueFormattedNoTrunc":
+        "62,370", "valueRounded": 62370, "value": 62370}, "vulnerable65_Plus": {"valueFormatted":
+        "46,922", "valueFormattedNoTrunc": "46,922.4", "valueRounded": 46922, "value":
+        46922.4}, "total85_89": {"valueFormatted": "7,128", "valueFormattedNoTrunc":
+        "7,128", "valueRounded": 7128, "value": 7128}, "total0_14": {"valueFormatted":
+        "403,704", "valueFormattedNoTrunc": "403,704", "valueRounded": 403704, "value":
+        403704}, "total15_19": {"valueFormatted": "139,320", "valueFormattedNoTrunc":
+        "139,320", "valueRounded": 139320, "value": 139320}, "total": {"valueFormatted":
+        "1.62 Million", "valueFormattedNoTrunc": "1,620,000", "valueRounded": 1620000.0,
+        "value": 1620000.0}, "vulnerable": {"valueFormatted": "588,000", "valueFormattedNoTrunc":
+        "588,000", "valueRounded": 588000, "value": 588000}, "total30_34": {"valueFormatted":
+        "127,818", "valueFormattedNoTrunc": "127,818", "valueRounded": 127818, "value":
+        127818}, "total55_59": {"valueFormatted": "76,464", "valueFormattedNoTrunc":
+        "76,464", "valueRounded": 76464, "value": 76464}, "total70_74": {"valueFormatted":
+        "34,182", "valueFormattedNoTrunc": "34,182", "valueRounded": 34182, "value":
+        34182}, "total95_99": {"valueFormatted": "486", "valueFormattedNoTrunc": "486",
+        "valueRounded": 486, "value": 486}, "total25_29": {"valueFormatted": "132,354",
+        "valueFormattedNoTrunc": "132,354", "valueRounded": 132354, "value": 132354},
+        "total40_44": {"valueFormatted": "106,434", "valueFormattedNoTrunc": "106,434",
+        "valueRounded": 106434, "value": 106434}, "total65_69": {"valueFormatted":
+        "47,304", "valueFormattedNoTrunc": "47,304", "valueRounded": 47304, "value":
+        47304}, "households": {"valueFormatted": "433,000", "valueFormattedNoTrunc":
+        "433,155.08", "valueRounded": 433000, "value": 433155.08021390374}, "total80_84":
+        {"valueFormatted": "14,418", "valueFormattedNoTrunc": "14,418", "valueRounded":
+        14418, "value": 14418}, "total10_14": {"valueFormatted": "140,616", "valueFormattedNoTrunc":
+        "140,616", "valueRounded": 140616, "value": 140616}, "total100AndOver": {"valueFormatted":
+        "0", "valueFormattedNoTrunc": "0", "valueRounded": 0, "value": 0}, "total35_39":
+        {"valueFormatted": "116,640", "valueFormattedNoTrunc": "116,640", "valueRounded":
+        116640, "value": 116640}, "total0_4": {"valueFormatted": "128,790", "valueFormattedNoTrunc":
+        "128,790", "valueRounded": 128790, "value": 128790}, "vulnerable0_14": {"valueFormatted":
+        "146,530", "valueFormattedNoTrunc": "146,529.6", "valueRounded": 146530, "value":
+        146529.6}, "total15_64": {"valueFormatted": "1,087,020", "valueFormattedNoTrunc":
+        "1,087,020", "valueRounded": 1087020, "value": 1087020.0}, "total50_54": {"valueFormatted":
+        "89,586", "valueFormattedNoTrunc": "89,586", "valueRounded": 89586, "value":
+        89586}, "total75_79": {"valueFormatted": "23,328", "valueFormattedNoTrunc":
+        "23,328", "valueRounded": 23328, "value": 23328}, "total5_9": {"valueFormatted":
+        "134,298", "valueFormattedNoTrunc": "134,298", "valueRounded": 134298, "value":
+        134298}}, "totalByCountry": [{"country": "MEX", "capital": {"total": {"valueFormatted":
+        "39.7 Billion", "valueFormattedNoTrunc": "39,725,685,500", "valueRounded":
+        39700000000.0, "value": 39725685500.0}, "school": {"valueFormatted": "46",
+        "valueFormattedNoTrunc": "46", "valueRounded": 46, "value": 46}, "hospital":
+        {"valueFormatted": "26", "valueFormattedNoTrunc": "26", "valueRounded": 26,
+        "value": 26}}, "foodNeeds": {"valueFormatted": "1.23 Billion", "valueFormattedNoTrunc":
+        "1,234,800,000", "valueRounded": 1230000000.0, "value": 1234800000.0}, "wasteNeedsUnit":
+        "100 liter", "population": {"total90_94": {"valueFormatted": "2,430", "valueFormattedNoTrunc":
+        "2,430", "valueRounded": 2430, "value": 2430}, "vulnerable15_64": {"valueFormatted":
+        "394,548", "valueFormattedNoTrunc": "394,548", "valueRounded": 394548, "value":
+        394548}, "total20_24": {"valueFormatted": "137,700", "valueFormattedNoTrunc":
+        "137,700", "valueRounded": 137700, "value": 137700}, "total45_49": {"valueFormatted":
+        "98,334", "valueFormattedNoTrunc": "98,334", "valueRounded": 98334, "value":
+        98334}, "total65_Plus": {"valueFormatted": "129,276", "valueFormattedNoTrunc":
+        "129,276", "valueRounded": 129276, "value": 129276}, "total60_64": {"valueFormatted":
+        "62,370", "valueFormattedNoTrunc": "62,370", "valueRounded": 62370, "value":
+        62370}, "vulnerable65_Plus": {"valueFormatted": "46,922", "valueFormattedNoTrunc":
+        "46,922.4", "valueRounded": 46922, "value": 46922.4}, "total85_89": {"valueFormatted":
+        "7,128", "valueFormattedNoTrunc": "7,128", "valueRounded": 7128, "value":
+        7128}, "total0_14": {"valueFormatted": "403,704", "valueFormattedNoTrunc":
+        "403,704", "valueRounded": 403704, "value": 403704}, "total15_19": {"valueFormatted":
+        "139,320", "valueFormattedNoTrunc": "139,320", "valueRounded": 139320, "value":
+        139320}, "total": {"valueFormatted": "1.62 Million", "valueFormattedNoTrunc":
+        "1,620,000", "valueRounded": 1620000.0, "value": 1620000.0}, "vulnerable":
+        {"valueFormatted": "588,000", "valueFormattedNoTrunc": "588,000", "valueRounded":
+        588000, "value": 588000}, "total30_34": {"valueFormatted": "127,818", "valueFormattedNoTrunc":
+        "127,818", "valueRounded": 127818, "value": 127818}, "total55_59": {"valueFormatted":
+        "76,464", "valueFormattedNoTrunc": "76,464", "valueRounded": 76464, "value":
+        76464}, "total70_74": {"valueFormatted": "34,182", "valueFormattedNoTrunc":
+        "34,182", "valueRounded": 34182, "value": 34182}, "total95_99": {"valueFormatted":
+        "486", "valueFormattedNoTrunc": "486", "valueRounded": 486, "value": 486},
+        "total25_29": {"valueFormatted": "132,354", "valueFormattedNoTrunc": "132,354",
+        "valueRounded": 132354, "value": 132354}, "total40_44": {"valueFormatted":
+        "106,434", "valueFormattedNoTrunc": "106,434", "valueRounded": 106434, "value":
+        106434}, "total65_69": {"valueFormatted": "47,304", "valueFormattedNoTrunc":
+        "47,304", "valueRounded": 47304, "value": 47304}, "households": {"valueFormatted":
+        "433,000", "valueFormattedNoTrunc": "433,155.08", "valueRounded": 433000,
+        "value": 433155.08021390374}, "total80_84": {"valueFormatted": "14,418", "valueFormattedNoTrunc":
+        "14,418", "valueRounded": 14418, "value": 14418}, "total10_14": {"valueFormatted":
+        "140,616", "valueFormattedNoTrunc": "140,616", "valueRounded": 140616, "value":
+        140616}, "total100AndOver": {"valueFormatted": "0", "valueFormattedNoTrunc":
+        "0", "valueRounded": 0, "value": 0}, "total35_39": {"valueFormatted": "116,640",
+        "valueFormattedNoTrunc": "116,640", "valueRounded": 116640, "value": 116640},
+        "total0_4": {"valueFormatted": "128,790", "valueFormattedNoTrunc": "128,790",
+        "valueRounded": 128790, "value": 128790}, "vulnerable0_14": {"valueFormatted":
+        "146,530", "valueFormattedNoTrunc": "146,529.6", "valueRounded": 146530, "value":
+        146529.6}, "total15_64": {"valueFormatted": "1,087,020", "valueFormattedNoTrunc":
+        "1,087,020", "valueRounded": 1087020, "value": 1087020.0}, "total50_54": {"valueFormatted":
+        "89,586", "valueFormattedNoTrunc": "89,586", "valueRounded": 89586, "value":
+        89586}, "total75_79": {"valueFormatted": "23,328", "valueFormattedNoTrunc":
+        "23,328", "valueRounded": 23328, "value": 23328}, "total5_9": {"valueFormatted":
+        "134,298", "valueFormattedNoTrunc": "134,298", "valueRounded": 134298, "value":
+        134298}}, "waterNeeds": {"valueFormatted": "1.76 Million", "valueFormattedNoTrunc":
+        "1,764,000", "valueRounded": 1760000.0, "value": 1764000.0}, "shelterNeeds":
+        {"valueFormatted": "2.02 Million", "valueFormattedNoTrunc": "2,028,600", "valueRounded":
+        2020000.0, "value": 2028600.0}, "admin1": null, "admin2": null, "waterNeedsUnit":
+        "liter", "shelterNeedsUnit": "sq meters", "admin0": "Mexico", "wasteNeeds":
+        {"valueFormatted": "58,800", "valueFormattedNoTrunc": "58,800", "valueRounded":
+        58800, "value": 58800}, "foodNeedsUnit": "CAL"}], "exposureDescription": "PDC
+        Volcano Hazard Zone", "waterNeeds": {"valueFormatted": "1.76 Million", "valueFormattedNoTrunc":
+        "1,764,000", "valueRounded": 1760000.0, "value": 1764000.0}, "shelterNeeds":
+        {"valueFormatted": "2.02 Million", "valueFormattedNoTrunc": "2,028,600", "valueRounded":
+        2020000.0, "value": 2028600.0}, "waterNeedsUnit": "liter", "shelterNeedsUnit":
+        "sq meters", "wasteNeeds": {"valueFormatted": "58,800", "valueFormattedNoTrunc":
+        "58,800", "valueRounded": 58800, "value": 58800}, "foodNeedsUnit": "CAL",
+        "timestamp": "1751032040.9863468"}'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+version: 1

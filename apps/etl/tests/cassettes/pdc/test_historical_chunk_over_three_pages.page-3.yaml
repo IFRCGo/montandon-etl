@@ -1,0 +1,1094 @@
+interactions:
+- request:
+    body: '{"pagination": {"page": 3, "pagesize": 100}, "restrictions": [[{"searchType":
+      "GREATER_THAN", "createDate": "1704067199999", "typeId": null, "categoryId":
+      null}, {"searchType": "EQUALS", "createDate": null, "typeId": "VOLCANO", "categoryId":
+      null}, {"searchType": "LESS_THAN", "createDate": "1706745600000", "typeId":
+      null, "categoryId": null}, {"searchType": "EQUALS", "createDate": null, "typeId":
+      null, "categoryId": "EVENT"}]], "order": {"orderlist": {"createDate": "ASC",
+      "hazardId": "ASC"}}}'
+    headers:
+      Content-Type:
+      - application/json
+    method: POST
+    uri: https://sentry.pdc.org/hp_srv/services/hazards/t/json/search_hazard
+  response:
+    body:
+      string: '[{"category_ID": "EVENT", "create_Date": "1751031662250", "end_Date":
+        "1752842455468", "hazard_ID": 900200, "hazard_Name": "Volcano 200", "latitude":
+        19.023, "longitude": -98.622, "severity_ID": "WARNING", "snc_url": null, "start_Date":
+        "1751031120000", "status": "A", "type_ID": "VOLCANO", "uuid": "00000000-0000-4000-8000-000000000200",
+        "description": "A Volcanic Ash Advisory was issued."}, {"category_ID": "EVENT",
+        "create_Date": "1751031662250", "end_Date": "1752842455468", "hazard_ID":
+        900201, "hazard_Name": "Volcano 201", "latitude": 19.023, "longitude": -98.622,
+        "severity_ID": "WARNING", "snc_url": null, "start_Date": "1751031120000",
+        "status": "A", "type_ID": "VOLCANO", "uuid": "00000000-0000-4000-8000-000000000201",
+        "description": "A Volcanic Ash Advisory was issued."}, {"category_ID": "EVENT",
+        "create_Date": "1751031662250", "end_Date": "1752842455468", "hazard_ID":
+        900202, "hazard_Name": "Volcano 202", "latitude": 19.023, "longitude": -98.622,
+        "severity_ID": "WARNING", "snc_url": null, "start_Date": "1751031120000",
+        "status": "A", "type_ID": "VOLCANO", "uuid": "00000000-0000-4000-8000-000000000202",
+        "description": "A Volcanic Ash Advisory was issued."}, {"category_ID": "EVENT",
+        "create_Date": "1751031662250", "end_Date": "1752842455468", "hazard_ID":
+        900203, "hazard_Name": "Volcano 203", "latitude": 19.023, "longitude": -98.622,
+        "severity_ID": "WARNING", "snc_url": null, "start_Date": "1751031120000",
+        "status": "A", "type_ID": "VOLCANO", "uuid": "00000000-0000-4000-8000-000000000203",
+        "description": "A Volcanic Ash Advisory was issued."}, {"category_ID": "EVENT",
+        "create_Date": "1751031662250", "end_Date": "1752842455468", "hazard_ID":
+        900204, "hazard_Name": "Volcano 204", "latitude": 19.023, "longitude": -98.622,
+        "severity_ID": "WARNING", "snc_url": null, "start_Date": "1751031120000",
+        "status": "A", "type_ID": "VOLCANO", "uuid": "00000000-0000-4000-8000-000000000204",
+        "description": "A Volcanic Ash Advisory was issued."}, {"category_ID": "EVENT",
+        "create_Date": "1751031662250", "end_Date": "1752842455468", "hazard_ID":
+        900205, "hazard_Name": "Volcano 205", "latitude": 19.023, "longitude": -98.622,
+        "severity_ID": "WARNING", "snc_url": null, "start_Date": "1751031120000",
+        "status": "A", "type_ID": "VOLCANO", "uuid": "00000000-0000-4000-8000-000000000205",
+        "description": "A Volcanic Ash Advisory was issued."}, {"category_ID": "EVENT",
+        "create_Date": "1751031662250", "end_Date": "1752842455468", "hazard_ID":
+        900206, "hazard_Name": "Volcano 206", "latitude": 19.023, "longitude": -98.622,
+        "severity_ID": "WARNING", "snc_url": null, "start_Date": "1751031120000",
+        "status": "A", "type_ID": "VOLCANO", "uuid": "00000000-0000-4000-8000-000000000206",
+        "description": "A Volcanic Ash Advisory was issued."}, {"category_ID": "EVENT",
+        "create_Date": "1751031662250", "end_Date": "1752842455468", "hazard_ID":
+        900207, "hazard_Name": "Volcano 207", "latitude": 19.023, "longitude": -98.622,
+        "severity_ID": "WARNING", "snc_url": null, "start_Date": "1751031120000",
+        "status": "A", "type_ID": "VOLCANO", "uuid": "00000000-0000-4000-8000-000000000207",
+        "description": "A Volcanic Ash Advisory was issued."}, {"category_ID": "EVENT",
+        "create_Date": "1751031662250", "end_Date": "1752842455468", "hazard_ID":
+        900208, "hazard_Name": "Volcano 208", "latitude": 19.023, "longitude": -98.622,
+        "severity_ID": "WARNING", "snc_url": null, "start_Date": "1751031120000",
+        "status": "A", "type_ID": "VOLCANO", "uuid": "00000000-0000-4000-8000-000000000208",
+        "description": "A Volcanic Ash Advisory was issued."}, {"category_ID": "EVENT",
+        "create_Date": "1751031662250", "end_Date": "1752842455468", "hazard_ID":
+        900209, "hazard_Name": "Volcano 209", "latitude": 19.023, "longitude": -98.622,
+        "severity_ID": "WARNING", "snc_url": null, "start_Date": "1751031120000",
+        "status": "A", "type_ID": "VOLCANO", "uuid": "00000000-0000-4000-8000-000000000209",
+        "description": "A Volcanic Ash Advisory was issued."}, {"category_ID": "EVENT",
+        "create_Date": "1751031662250", "end_Date": "1752842455468", "hazard_ID":
+        900210, "hazard_Name": "Volcano 210", "latitude": 19.023, "longitude": -98.622,
+        "severity_ID": "WARNING", "snc_url": null, "start_Date": "1751031120000",
+        "status": "A", "type_ID": "VOLCANO", "uuid": "00000000-0000-4000-8000-000000000210",
+        "description": "A Volcanic Ash Advisory was issued."}, {"category_ID": "EVENT",
+        "create_Date": "1751031662250", "end_Date": "1752842455468", "hazard_ID":
+        900211, "hazard_Name": "Volcano 211", "latitude": 19.023, "longitude": -98.622,
+        "severity_ID": "WARNING", "snc_url": null, "start_Date": "1751031120000",
+        "status": "A", "type_ID": "VOLCANO", "uuid": "00000000-0000-4000-8000-000000000211",
+        "description": "A Volcanic Ash Advisory was issued."}, {"category_ID": "EVENT",
+        "create_Date": "1751031662250", "end_Date": "1752842455468", "hazard_ID":
+        900212, "hazard_Name": "Volcano 212", "latitude": 19.023, "longitude": -98.622,
+        "severity_ID": "WARNING", "snc_url": null, "start_Date": "1751031120000",
+        "status": "A", "type_ID": "VOLCANO", "uuid": "00000000-0000-4000-8000-000000000212",
+        "description": "A Volcanic Ash Advisory was issued."}, {"category_ID": "EVENT",
+        "create_Date": "1751031662250", "end_Date": "1752842455468", "hazard_ID":
+        900213, "hazard_Name": "Volcano 213", "latitude": 19.023, "longitude": -98.622,
+        "severity_ID": "WARNING", "snc_url": null, "start_Date": "1751031120000",
+        "status": "A", "type_ID": "VOLCANO", "uuid": "00000000-0000-4000-8000-000000000213",
+        "description": "A Volcanic Ash Advisory was issued."}, {"category_ID": "EVENT",
+        "create_Date": "1751031662250", "end_Date": "1752842455468", "hazard_ID":
+        900214, "hazard_Name": "Volcano 214", "latitude": 19.023, "longitude": -98.622,
+        "severity_ID": "WARNING", "snc_url": null, "start_Date": "1751031120000",
+        "status": "A", "type_ID": "VOLCANO", "uuid": "00000000-0000-4000-8000-000000000214",
+        "description": "A Volcanic Ash Advisory was issued."}, {"category_ID": "EVENT",
+        "create_Date": "1751031662250", "end_Date": "1752842455468", "hazard_ID":
+        900215, "hazard_Name": "Volcano 215", "latitude": 19.023, "longitude": -98.622,
+        "severity_ID": "WARNING", "snc_url": null, "start_Date": "1751031120000",
+        "status": "A", "type_ID": "VOLCANO", "uuid": "00000000-0000-4000-8000-000000000215",
+        "description": "A Volcanic Ash Advisory was issued."}, {"category_ID": "EVENT",
+        "create_Date": "1751031662250", "end_Date": "1752842455468", "hazard_ID":
+        900216, "hazard_Name": "Volcano 216", "latitude": 19.023, "longitude": -98.622,
+        "severity_ID": "WARNING", "snc_url": null, "start_Date": "1751031120000",
+        "status": "A", "type_ID": "VOLCANO", "uuid": "00000000-0000-4000-8000-000000000216",
+        "description": "A Volcanic Ash Advisory was issued."}, {"category_ID": "EVENT",
+        "create_Date": "1751031662250", "end_Date": "1752842455468", "hazard_ID":
+        900217, "hazard_Name": "Volcano 217", "latitude": 19.023, "longitude": -98.622,
+        "severity_ID": "WARNING", "snc_url": null, "start_Date": "1751031120000",
+        "status": "A", "type_ID": "VOLCANO", "uuid": "00000000-0000-4000-8000-000000000217",
+        "description": "A Volcanic Ash Advisory was issued."}, {"category_ID": "EVENT",
+        "create_Date": "1751031662250", "end_Date": "1752842455468", "hazard_ID":
+        900218, "hazard_Name": "Volcano 218", "latitude": 19.023, "longitude": -98.622,
+        "severity_ID": "WARNING", "snc_url": null, "start_Date": "1751031120000",
+        "status": "A", "type_ID": "VOLCANO", "uuid": "00000000-0000-4000-8000-000000000218",
+        "description": "A Volcanic Ash Advisory was issued."}, {"category_ID": "EVENT",
+        "create_Date": "1751031662250", "end_Date": "1752842455468", "hazard_ID":
+        900219, "hazard_Name": "Volcano 219", "latitude": 19.023, "longitude": -98.622,
+        "severity_ID": "WARNING", "snc_url": null, "start_Date": "1751031120000",
+        "status": "A", "type_ID": "VOLCANO", "uuid": "00000000-0000-4000-8000-000000000219",
+        "description": "A Volcanic Ash Advisory was issued."}, {"category_ID": "EVENT",
+        "create_Date": "1751031662250", "end_Date": "1752842455468", "hazard_ID":
+        900220, "hazard_Name": "Volcano 220", "latitude": 19.023, "longitude": -98.622,
+        "severity_ID": "WARNING", "snc_url": null, "start_Date": "1751031120000",
+        "status": "A", "type_ID": "VOLCANO", "uuid": "00000000-0000-4000-8000-000000000220",
+        "description": "A Volcanic Ash Advisory was issued."}, {"category_ID": "EVENT",
+        "create_Date": "1751031662250", "end_Date": "1752842455468", "hazard_ID":
+        900221, "hazard_Name": "Volcano 221", "latitude": 19.023, "longitude": -98.622,
+        "severity_ID": "WARNING", "snc_url": null, "start_Date": "1751031120000",
+        "status": "A", "type_ID": "VOLCANO", "uuid": "00000000-0000-4000-8000-000000000221",
+        "description": "A Volcanic Ash Advisory was issued."}, {"category_ID": "EVENT",
+        "create_Date": "1751031662250", "end_Date": "1752842455468", "hazard_ID":
+        900222, "hazard_Name": "Volcano 222", "latitude": 19.023, "longitude": -98.622,
+        "severity_ID": "WARNING", "snc_url": null, "start_Date": "1751031120000",
+        "status": "A", "type_ID": "VOLCANO", "uuid": "00000000-0000-4000-8000-000000000222",
+        "description": "A Volcanic Ash Advisory was issued."}, {"category_ID": "EVENT",
+        "create_Date": "1751031662250", "end_Date": "1752842455468", "hazard_ID":
+        900223, "hazard_Name": "Volcano 223", "latitude": 19.023, "longitude": -98.622,
+        "severity_ID": "WARNING", "snc_url": null, "start_Date": "1751031120000",
+        "status": "A", "type_ID": "VOLCANO", "uuid": "00000000-0000-4000-8000-000000000223",
+        "description": "A Volcanic Ash Advisory was issued."}, {"category_ID": "EVENT",
+        "create_Date": "1751031662250", "end_Date": "1752842455468", "hazard_ID":
+        900224, "hazard_Name": "Volcano 224", "latitude": 19.023, "longitude": -98.622,
+        "severity_ID": "WARNING", "snc_url": null, "start_Date": "1751031120000",
+        "status": "A", "type_ID": "VOLCANO", "uuid": "00000000-0000-4000-8000-000000000224",
+        "description": "A Volcanic Ash Advisory was issued."}, {"category_ID": "EVENT",
+        "create_Date": "1751031662250", "end_Date": "1752842455468", "hazard_ID":
+        900225, "hazard_Name": "Volcano 225", "latitude": 19.023, "longitude": -98.622,
+        "severity_ID": "WARNING", "snc_url": null, "start_Date": "1751031120000",
+        "status": "A", "type_ID": "VOLCANO", "uuid": "00000000-0000-4000-8000-000000000225",
+        "description": "A Volcanic Ash Advisory was issued."}, {"category_ID": "EVENT",
+        "create_Date": "1751031662250", "end_Date": "1752842455468", "hazard_ID":
+        900226, "hazard_Name": "Volcano 226", "latitude": 19.023, "longitude": -98.622,
+        "severity_ID": "WARNING", "snc_url": null, "start_Date": "1751031120000",
+        "status": "A", "type_ID": "VOLCANO", "uuid": "00000000-0000-4000-8000-000000000226",
+        "description": "A Volcanic Ash Advisory was issued."}, {"category_ID": "EVENT",
+        "create_Date": "1751031662250", "end_Date": "1752842455468", "hazard_ID":
+        900227, "hazard_Name": "Volcano 227", "latitude": 19.023, "longitude": -98.622,
+        "severity_ID": "WARNING", "snc_url": null, "start_Date": "1751031120000",
+        "status": "A", "type_ID": "VOLCANO", "uuid": "00000000-0000-4000-8000-000000000227",
+        "description": "A Volcanic Ash Advisory was issued."}, {"category_ID": "EVENT",
+        "create_Date": "1751031662250", "end_Date": "1752842455468", "hazard_ID":
+        900228, "hazard_Name": "Volcano 228", "latitude": 19.023, "longitude": -98.622,
+        "severity_ID": "WARNING", "snc_url": null, "start_Date": "1751031120000",
+        "status": "A", "type_ID": "VOLCANO", "uuid": "00000000-0000-4000-8000-000000000228",
+        "description": "A Volcanic Ash Advisory was issued."}, {"category_ID": "EVENT",
+        "create_Date": "1751031662250", "end_Date": "1752842455468", "hazard_ID":
+        900229, "hazard_Name": "Volcano 229", "latitude": 19.023, "longitude": -98.622,
+        "severity_ID": "WARNING", "snc_url": null, "start_Date": "1751031120000",
+        "status": "A", "type_ID": "VOLCANO", "uuid": "00000000-0000-4000-8000-000000000229",
+        "description": "A Volcanic Ash Advisory was issued."}, {"category_ID": "EVENT",
+        "create_Date": "1751031662250", "end_Date": "1752842455468", "hazard_ID":
+        900230, "hazard_Name": "Volcano 230", "latitude": 19.023, "longitude": -98.622,
+        "severity_ID": "WARNING", "snc_url": null, "start_Date": "1751031120000",
+        "status": "A", "type_ID": "VOLCANO", "uuid": "00000000-0000-4000-8000-000000000230",
+        "description": "A Volcanic Ash Advisory was issued."}, {"category_ID": "EVENT",
+        "create_Date": "1751031662250", "end_Date": "1752842455468", "hazard_ID":
+        900231, "hazard_Name": "Volcano 231", "latitude": 19.023, "longitude": -98.622,
+        "severity_ID": "WARNING", "snc_url": null, "start_Date": "1751031120000",
+        "status": "A", "type_ID": "VOLCANO", "uuid": "00000000-0000-4000-8000-000000000231",
+        "description": "A Volcanic Ash Advisory was issued."}, {"category_ID": "EVENT",
+        "create_Date": "1751031662250", "end_Date": "1752842455468", "hazard_ID":
+        900232, "hazard_Name": "Volcano 232", "latitude": 19.023, "longitude": -98.622,
+        "severity_ID": "WARNING", "snc_url": null, "start_Date": "1751031120000",
+        "status": "A", "type_ID": "VOLCANO", "uuid": "00000000-0000-4000-8000-000000000232",
+        "description": "A Volcanic Ash Advisory was issued."}, {"category_ID": "EVENT",
+        "create_Date": "1751031662250", "end_Date": "1752842455468", "hazard_ID":
+        900233, "hazard_Name": "Volcano 233", "latitude": 19.023, "longitude": -98.622,
+        "severity_ID": "WARNING", "snc_url": null, "start_Date": "1751031120000",
+        "status": "A", "type_ID": "VOLCANO", "uuid": "00000000-0000-4000-8000-000000000233",
+        "description": "A Volcanic Ash Advisory was issued."}, {"category_ID": "EVENT",
+        "create_Date": "1751031662250", "end_Date": "1752842455468", "hazard_ID":
+        900234, "hazard_Name": "Volcano 234", "latitude": 19.023, "longitude": -98.622,
+        "severity_ID": "WARNING", "snc_url": null, "start_Date": "1751031120000",
+        "status": "A", "type_ID": "VOLCANO", "uuid": "00000000-0000-4000-8000-000000000234",
+        "description": "A Volcanic Ash Advisory was issued."}, {"category_ID": "EVENT",
+        "create_Date": "1751031662250", "end_Date": "1752842455468", "hazard_ID":
+        900235, "hazard_Name": "Volcano 235", "latitude": 19.023, "longitude": -98.622,
+        "severity_ID": "WARNING", "snc_url": null, "start_Date": "1751031120000",
+        "status": "A", "type_ID": "VOLCANO", "uuid": "00000000-0000-4000-8000-000000000235",
+        "description": "A Volcanic Ash Advisory was issued."}, {"category_ID": "EVENT",
+        "create_Date": "1751031662250", "end_Date": "1752842455468", "hazard_ID":
+        900236, "hazard_Name": "Volcano 236", "latitude": 19.023, "longitude": -98.622,
+        "severity_ID": "WARNING", "snc_url": null, "start_Date": "1751031120000",
+        "status": "A", "type_ID": "VOLCANO", "uuid": "00000000-0000-4000-8000-000000000236",
+        "description": "A Volcanic Ash Advisory was issued."}]'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/mags/1/json/get_mags?hazard_id=900200
+  response:
+    body:
+      string: '{"type": "FeatureCollection", "features": []}'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/mags/1/json/get_mags?hazard_id=900201
+  response:
+    body:
+      string: '{"type": "FeatureCollection", "features": []}'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/mags/1/json/get_mags?hazard_id=900202
+  response:
+    body:
+      string: '{"type": "FeatureCollection", "features": []}'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/mags/1/json/get_mags?hazard_id=900203
+  response:
+    body:
+      string: '{"type": "FeatureCollection", "features": []}'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/mags/1/json/get_mags?hazard_id=900204
+  response:
+    body:
+      string: '{"type": "FeatureCollection", "features": []}'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/mags/1/json/get_mags?hazard_id=900205
+  response:
+    body:
+      string: '{"type": "FeatureCollection", "features": []}'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/mags/1/json/get_mags?hazard_id=900206
+  response:
+    body:
+      string: '{"type": "FeatureCollection", "features": []}'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/mags/1/json/get_mags?hazard_id=900207
+  response:
+    body:
+      string: '{"type": "FeatureCollection", "features": []}'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/mags/1/json/get_mags?hazard_id=900208
+  response:
+    body:
+      string: '{"type": "FeatureCollection", "features": []}'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/mags/1/json/get_mags?hazard_id=900209
+  response:
+    body:
+      string: '{"type": "FeatureCollection", "features": []}'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/mags/1/json/get_mags?hazard_id=900210
+  response:
+    body:
+      string: '{"type": "FeatureCollection", "features": []}'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/mags/1/json/get_mags?hazard_id=900211
+  response:
+    body:
+      string: '{"type": "FeatureCollection", "features": []}'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/mags/1/json/get_mags?hazard_id=900212
+  response:
+    body:
+      string: '{"type": "FeatureCollection", "features": []}'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/mags/1/json/get_mags?hazard_id=900213
+  response:
+    body:
+      string: '{"type": "FeatureCollection", "features": []}'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/mags/1/json/get_mags?hazard_id=900214
+  response:
+    body:
+      string: '{"type": "FeatureCollection", "features": []}'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/mags/1/json/get_mags?hazard_id=900215
+  response:
+    body:
+      string: '{"type": "FeatureCollection", "features": []}'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/mags/1/json/get_mags?hazard_id=900216
+  response:
+    body:
+      string: '{"type": "FeatureCollection", "features": []}'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/mags/1/json/get_mags?hazard_id=900217
+  response:
+    body:
+      string: '{"type": "FeatureCollection", "features": []}'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/mags/1/json/get_mags?hazard_id=900218
+  response:
+    body:
+      string: '{"type": "FeatureCollection", "features": []}'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/mags/1/json/get_mags?hazard_id=900219
+  response:
+    body:
+      string: '{"type": "FeatureCollection", "features": []}'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/mags/1/json/get_mags?hazard_id=900220
+  response:
+    body:
+      string: '{"type": "FeatureCollection", "features": []}'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/mags/1/json/get_mags?hazard_id=900221
+  response:
+    body:
+      string: '{"type": "FeatureCollection", "features": []}'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/mags/1/json/get_mags?hazard_id=900222
+  response:
+    body:
+      string: '{"type": "FeatureCollection", "features": []}'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/mags/1/json/get_mags?hazard_id=900223
+  response:
+    body:
+      string: '{"type": "FeatureCollection", "features": []}'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/mags/1/json/get_mags?hazard_id=900224
+  response:
+    body:
+      string: '{"type": "FeatureCollection", "features": []}'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/mags/1/json/get_mags?hazard_id=900225
+  response:
+    body:
+      string: '{"type": "FeatureCollection", "features": []}'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/mags/1/json/get_mags?hazard_id=900226
+  response:
+    body:
+      string: '{"type": "FeatureCollection", "features": []}'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/mags/1/json/get_mags?hazard_id=900227
+  response:
+    body:
+      string: '{"type": "FeatureCollection", "features": []}'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/mags/1/json/get_mags?hazard_id=900228
+  response:
+    body:
+      string: '{"type": "FeatureCollection", "features": []}'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/mags/1/json/get_mags?hazard_id=900229
+  response:
+    body:
+      string: '{"type": "FeatureCollection", "features": []}'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/mags/1/json/get_mags?hazard_id=900230
+  response:
+    body:
+      string: '{"type": "FeatureCollection", "features": []}'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/mags/1/json/get_mags?hazard_id=900231
+  response:
+    body:
+      string: '{"type": "FeatureCollection", "features": []}'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/mags/1/json/get_mags?hazard_id=900232
+  response:
+    body:
+      string: '{"type": "FeatureCollection", "features": []}'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/mags/1/json/get_mags?hazard_id=900233
+  response:
+    body:
+      string: '{"type": "FeatureCollection", "features": []}'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/mags/1/json/get_mags?hazard_id=900234
+  response:
+    body:
+      string: '{"type": "FeatureCollection", "features": []}'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/mags/1/json/get_mags?hazard_id=900235
+  response:
+    body:
+      string: '{"type": "FeatureCollection", "features": []}'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/mags/1/json/get_mags?hazard_id=900236
+  response:
+    body:
+      string: '{"type": "FeatureCollection", "features": []}'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/hazard/00000000-0000-4000-8000-000000000200/exposure
+  response:
+    body:
+      string: '[]'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/hazard/00000000-0000-4000-8000-000000000201/exposure
+  response:
+    body:
+      string: '[]'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/hazard/00000000-0000-4000-8000-000000000202/exposure
+  response:
+    body:
+      string: '[]'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/hazard/00000000-0000-4000-8000-000000000203/exposure
+  response:
+    body:
+      string: '[]'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/hazard/00000000-0000-4000-8000-000000000204/exposure
+  response:
+    body:
+      string: '[]'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/hazard/00000000-0000-4000-8000-000000000205/exposure
+  response:
+    body:
+      string: '[]'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/hazard/00000000-0000-4000-8000-000000000206/exposure
+  response:
+    body:
+      string: '[]'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/hazard/00000000-0000-4000-8000-000000000207/exposure
+  response:
+    body:
+      string: '[]'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/hazard/00000000-0000-4000-8000-000000000208/exposure
+  response:
+    body:
+      string: '[]'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/hazard/00000000-0000-4000-8000-000000000209/exposure
+  response:
+    body:
+      string: '[]'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/hazard/00000000-0000-4000-8000-000000000210/exposure
+  response:
+    body:
+      string: '[]'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/hazard/00000000-0000-4000-8000-000000000211/exposure
+  response:
+    body:
+      string: '[]'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/hazard/00000000-0000-4000-8000-000000000212/exposure
+  response:
+    body:
+      string: '[]'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/hazard/00000000-0000-4000-8000-000000000213/exposure
+  response:
+    body:
+      string: '[]'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/hazard/00000000-0000-4000-8000-000000000214/exposure
+  response:
+    body:
+      string: '[]'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/hazard/00000000-0000-4000-8000-000000000215/exposure
+  response:
+    body:
+      string: '[]'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/hazard/00000000-0000-4000-8000-000000000216/exposure
+  response:
+    body:
+      string: '[]'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/hazard/00000000-0000-4000-8000-000000000217/exposure
+  response:
+    body:
+      string: '[]'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/hazard/00000000-0000-4000-8000-000000000218/exposure
+  response:
+    body:
+      string: '[]'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/hazard/00000000-0000-4000-8000-000000000219/exposure
+  response:
+    body:
+      string: '[]'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/hazard/00000000-0000-4000-8000-000000000220/exposure
+  response:
+    body:
+      string: '[]'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/hazard/00000000-0000-4000-8000-000000000221/exposure
+  response:
+    body:
+      string: '[]'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/hazard/00000000-0000-4000-8000-000000000222/exposure
+  response:
+    body:
+      string: '[]'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/hazard/00000000-0000-4000-8000-000000000223/exposure
+  response:
+    body:
+      string: '[]'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/hazard/00000000-0000-4000-8000-000000000224/exposure
+  response:
+    body:
+      string: '[]'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/hazard/00000000-0000-4000-8000-000000000225/exposure
+  response:
+    body:
+      string: '[]'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/hazard/00000000-0000-4000-8000-000000000226/exposure
+  response:
+    body:
+      string: '[]'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/hazard/00000000-0000-4000-8000-000000000227/exposure
+  response:
+    body:
+      string: '[]'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/hazard/00000000-0000-4000-8000-000000000228/exposure
+  response:
+    body:
+      string: '[]'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/hazard/00000000-0000-4000-8000-000000000229/exposure
+  response:
+    body:
+      string: '[]'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/hazard/00000000-0000-4000-8000-000000000230/exposure
+  response:
+    body:
+      string: '[]'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/hazard/00000000-0000-4000-8000-000000000231/exposure
+  response:
+    body:
+      string: '[]'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/hazard/00000000-0000-4000-8000-000000000232/exposure
+  response:
+    body:
+      string: '[]'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/hazard/00000000-0000-4000-8000-000000000233/exposure
+  response:
+    body:
+      string: '[]'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/hazard/00000000-0000-4000-8000-000000000234/exposure
+  response:
+    body:
+      string: '[]'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/hazard/00000000-0000-4000-8000-000000000235/exposure
+  response:
+    body:
+      string: '[]'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://sentry.pdc.org/hp_srv/services/hazard/00000000-0000-4000-8000-000000000236/exposure
+  response:
+    body:
+      string: '[]'
+    headers: {}
+    status:
+      code: 200
+      message: OK
+version: 1

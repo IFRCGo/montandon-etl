@@ -1,0 +1,244 @@
+interactions:
+- request:
+    body: '{"pagination": {"page": 1, "pagesize": 100}, "restrictions": [[{"searchType":
+      "GREATER_THAN", "createDate": "1748735999999", "typeId": null, "categoryId":
+      null}, {"searchType": "EQUALS", "createDate": null, "typeId": "VOLCANO", "categoryId":
+      null}, {"searchType": "LESS_THAN", "createDate": "1754006400000", "typeId":
+      null, "categoryId": null}, {"searchType": "EQUALS", "createDate": null, "typeId":
+      null, "categoryId": "EVENT"}]], "order": {"orderlist": {"createDate": "ASC",
+      "hazardId": "ASC"}}}'
+    headers:
+      Content-Type:
+      - application/json
+    method: POST
+    uri: https://sentry.pdc.org/hp_srv/services/hazards/t/json/search_hazard
+  response:
+    body:
+      string: '{"error": "x"}'
+    headers:
+      Retry-After:
+      - '30'
+    status:
+      code: 429
+      message: Too Many Requests
+- request:
+    body: '{"pagination": {"page": 1, "pagesize": 100}, "restrictions": [[{"searchType":
+      "GREATER_THAN", "createDate": "1748735999999", "typeId": null, "categoryId":
+      null}, {"searchType": "EQUALS", "createDate": null, "typeId": "VOLCANO", "categoryId":
+      null}, {"searchType": "LESS_THAN", "createDate": "1754006400000", "typeId":
+      null, "categoryId": null}, {"searchType": "EQUALS", "createDate": null, "typeId":
+      null, "categoryId": "EVENT"}]], "order": {"orderlist": {"createDate": "ASC",
+      "hazardId": "ASC"}}}'
+    headers:
+      Content-Type:
+      - application/json
+    method: POST
+    uri: https://sentry.pdc.org/hp_srv/services/hazards/t/json/search_hazard
+  response:
+    body:
+      string: '{"error": "x"}'
+    headers:
+      Retry-After:
+      - '30'
+    status:
+      code: 429
+      message: Too Many Requests
+- request:
+    body: '{"pagination": {"page": 1, "pagesize": 100}, "restrictions": [[{"searchType":
+      "GREATER_THAN", "createDate": "1748735999999", "typeId": null, "categoryId":
+      null}, {"searchType": "EQUALS", "createDate": null, "typeId": "VOLCANO", "categoryId":
+      null}, {"searchType": "LESS_THAN", "createDate": "1754006400000", "typeId":
+      null, "categoryId": null}, {"searchType": "EQUALS", "createDate": null, "typeId":
+      null, "categoryId": "EVENT"}]], "order": {"orderlist": {"createDate": "ASC",
+      "hazardId": "ASC"}}}'
+    headers:
+      Content-Type:
+      - application/json
+    method: POST
+    uri: https://sentry.pdc.org/hp_srv/services/hazards/t/json/search_hazard
+  response:
+    body:
+      string: '{"error": "x"}'
+    headers:
+      Retry-After:
+      - '30'
+    status:
+      code: 429
+      message: Too Many Requests
+- request:
+    body: '{"pagination": {"page": 1, "pagesize": 100}, "restrictions": [[{"searchType":
+      "GREATER_THAN", "createDate": "1748735999999", "typeId": null, "categoryId":
+      null}, {"searchType": "EQUALS", "createDate": null, "typeId": "VOLCANO", "categoryId":
+      null}, {"searchType": "LESS_THAN", "createDate": "1754006400000", "typeId":
+      null, "categoryId": null}, {"searchType": "EQUALS", "createDate": null, "typeId":
+      null, "categoryId": "EVENT"}]], "order": {"orderlist": {"createDate": "ASC",
+      "hazardId": "ASC"}}}'
+    headers:
+      Content-Type:
+      - application/json
+    method: POST
+    uri: https://sentry.pdc.org/hp_srv/services/hazards/t/json/search_hazard
+  response:
+    body:
+      string: '{"error": "x"}'
+    headers:
+      Retry-After:
+      - '30'
+    status:
+      code: 429
+      message: Too Many Requests
+- request:
+    body: '{"pagination": {"page": 1, "pagesize": 100}, "restrictions": [[{"searchType":
+      "GREATER_THAN", "createDate": "1748735999999", "typeId": null, "categoryId":
+      null}, {"searchType": "EQUALS", "createDate": null, "typeId": "VOLCANO", "categoryId":
+      null}, {"searchType": "LESS_THAN", "createDate": "1754006400000", "typeId":
+      null, "categoryId": null}, {"searchType": "EQUALS", "createDate": null, "typeId":
+      null, "categoryId": "EVENT"}]], "order": {"orderlist": {"createDate": "ASC",
+      "hazardId": "ASC"}}}'
+    headers:
+      Content-Type:
+      - application/json
+    method: POST
+    uri: https://sentry.pdc.org/hp_srv/services/hazards/t/json/search_hazard
+  response:
+    body:
+      string: '{"error": "x"}'
+    headers:
+      Retry-After:
+      - '30'
+    status:
+      code: 429
+      message: Too Many Requests
+- request:
+    body: '{"pagination": {"page": 1, "pagesize": 100}, "restrictions": [[{"searchType":
+      "GREATER_THAN", "createDate": "1748735999999", "typeId": null, "categoryId":
+      null}, {"searchType": "EQUALS", "createDate": null, "typeId": "VOLCANO", "categoryId":
+      null}, {"searchType": "LESS_THAN", "createDate": "1754006400000", "typeId":
+      null, "categoryId": null}, {"searchType": "EQUALS", "createDate": null, "typeId":
+      null, "categoryId": "EVENT"}]], "order": {"orderlist": {"createDate": "ASC",
+      "hazardId": "ASC"}}}'
+    headers:
+      Content-Type:
+      - application/json
+    method: POST
+    uri: https://sentry.pdc.org/hp_srv/services/hazards/t/json/search_hazard
+  response:
+    body:
+      string: '{"error": "x"}'
+    headers:
+      Retry-After:
+      - '30'
+    status:
+      code: 429
+      message: Too Many Requests
+- request:
+    body: '{"pagination": {"page": 1, "pagesize": 100}, "restrictions": [[{"searchType":
+      "GREATER_THAN", "createDate": "1748735999999", "typeId": null, "categoryId":
+      null}, {"searchType": "EQUALS", "createDate": null, "typeId": "VOLCANO", "categoryId":
+      null}, {"searchType": "LESS_THAN", "createDate": "1754006400000", "typeId":
+      null, "categoryId": null}, {"searchType": "EQUALS", "createDate": null, "typeId":
+      null, "categoryId": "EVENT"}]], "order": {"orderlist": {"createDate": "ASC",
+      "hazardId": "ASC"}}}'
+    headers:
+      Content-Type:
+      - application/json
+    method: POST
+    uri: https://sentry.pdc.org/hp_srv/services/hazards/t/json/search_hazard
+  response:
+    body:
+      string: '{"error": "x"}'
+    headers:
+      Retry-After:
+      - '30'
+    status:
+      code: 429
+      message: Too Many Requests
+- request:
+    body: '{"pagination": {"page": 1, "pagesize": 100}, "restrictions": [[{"searchType":
+      "GREATER_THAN", "createDate": "1748735999999", "typeId": null, "categoryId":
+      null}, {"searchType": "EQUALS", "createDate": null, "typeId": "VOLCANO", "categoryId":
+      null}, {"searchType": "LESS_THAN", "createDate": "1754006400000", "typeId":
+      null, "categoryId": null}, {"searchType": "EQUALS", "createDate": null, "typeId":
+      null, "categoryId": "EVENT"}]], "order": {"orderlist": {"createDate": "ASC",
+      "hazardId": "ASC"}}}'
+    headers:
+      Content-Type:
+      - application/json
+    method: POST
+    uri: https://sentry.pdc.org/hp_srv/services/hazards/t/json/search_hazard
+  response:
+    body:
+      string: '{"error": "x"}'
+    headers:
+      Retry-After:
+      - '30'
+    status:
+      code: 429
+      message: Too Many Requests
+- request:
+    body: '{"pagination": {"page": 1, "pagesize": 100}, "restrictions": [[{"searchType":
+      "GREATER_THAN", "createDate": "1748735999999", "typeId": null, "categoryId":
+      null}, {"searchType": "EQUALS", "createDate": null, "typeId": "VOLCANO", "categoryId":
+      null}, {"searchType": "LESS_THAN", "createDate": "1754006400000", "typeId":
+      null, "categoryId": null}, {"searchType": "EQUALS", "createDate": null, "typeId":
+      null, "categoryId": "EVENT"}]], "order": {"orderlist": {"createDate": "ASC",
+      "hazardId": "ASC"}}}'
+    headers:
+      Content-Type:
+      - application/json
+    method: POST
+    uri: https://sentry.pdc.org/hp_srv/services/hazards/t/json/search_hazard
+  response:
+    body:
+      string: '{"error": "x"}'
+    headers:
+      Retry-After:
+      - '30'
+    status:
+      code: 429
+      message: Too Many Requests
+- request:
+    body: '{"pagination": {"page": 1, "pagesize": 100}, "restrictions": [[{"searchType":
+      "GREATER_THAN", "createDate": "1748735999999", "typeId": null, "categoryId":
+      null}, {"searchType": "EQUALS", "createDate": null, "typeId": "VOLCANO", "categoryId":
+      null}, {"searchType": "LESS_THAN", "createDate": "1754006400000", "typeId":
+      null, "categoryId": null}, {"searchType": "EQUALS", "createDate": null, "typeId":
+      null, "categoryId": "EVENT"}]], "order": {"orderlist": {"createDate": "ASC",
+      "hazardId": "ASC"}}}'
+    headers:
+      Content-Type:
+      - application/json
+    method: POST
+    uri: https://sentry.pdc.org/hp_srv/services/hazards/t/json/search_hazard
+  response:
+    body:
+      string: '{"error": "x"}'
+    headers:
+      Retry-After:
+      - '30'
+    status:
+      code: 429
+      message: Too Many Requests
+- request:
+    body: '{"pagination": {"page": 1, "pagesize": 100}, "restrictions": [[{"searchType":
+      "GREATER_THAN", "createDate": "1748735999999", "typeId": null, "categoryId":
+      null}, {"searchType": "EQUALS", "createDate": null, "typeId": "VOLCANO", "categoryId":
+      null}, {"searchType": "LESS_THAN", "createDate": "1754006400000", "typeId":
+      null, "categoryId": null}, {"searchType": "EQUALS", "createDate": null, "typeId":
+      null, "categoryId": "EVENT"}]], "order": {"orderlist": {"createDate": "ASC",
+      "hazardId": "ASC"}}}'
+    headers:
+      Content-Type:
+      - application/json
+    method: POST
+    uri: https://sentry.pdc.org/hp_srv/services/hazards/t/json/search_hazard
+  response:
+    body:
+      string: '{"error": "x"}'
+    headers:
+      Retry-After:
+      - '30'
+    status:
+      code: 429
+      message: Too Many Requests
+version: 1
