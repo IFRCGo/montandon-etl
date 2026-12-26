@@ -111,7 +111,7 @@ def run_transform_retrigger(transform_objects_ids: List[int]) -> None:
         id__in=transform_objects_ids,
     )
     if failed_transform_objects.exists():
-        failed_transform_objects.update(status=Transform.Status.PENDING)
+        failed_transform_objects.update(status=Transform.Status.PENDING, started_at=None, ended_at=None)
         pdc_exposure_list_ids = set()
         for obj in failed_transform_objects.select_related("extraction"):
             if obj.extraction.source == ExtractionData.Source.PDC:
@@ -144,7 +144,7 @@ def trigger_pdc_transform(trace_ids: List[int], exposure_list_ids: List[int] | N
     for transform_obj in failed_transform_objs:
         list_ids.add(PDCTransformHandler.get_exposure_list_extraction(transform_obj.extraction).pk)
 
-    failed_transform_objs.update(status=Transform.Status.PENDING)
+    failed_transform_objs.update(status=Transform.Status.PENDING, started_at=None, ended_at=None)
     for list_id in list_ids:
         PDCTransformHandler.task.delay(list_id)
 
@@ -165,7 +165,9 @@ def run_pipeline_retrigger(extraction_objects_ids: List[int]) -> None:
             if obj.status == ExtractionData.Status.SUCCESS:
                 continue
             obj.status = ExtractionData.Status.PENDING
-            obj.save(update_fields=["status"])
+            obj.started_at = None
+            obj.ended_at = None
+            obj.save(update_fields=["status", "started_at", "ended_at"])
 
             extraction_class = source_extraction_map[obj.source]
             if extraction_class in [GdacsExtraction, USGSExtraction]:  # nested extraction

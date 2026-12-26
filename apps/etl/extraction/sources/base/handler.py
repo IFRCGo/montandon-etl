@@ -99,7 +99,7 @@ class BaseExtraction:
             parent_id=parent_id,
             metadata=metadata,
             attempt_no=0,
-            resp_code=0,
+            resp_code=None,
         )
 
     @classmethod
@@ -170,9 +170,9 @@ class BaseExtraction:
             cls._update_instance_status(instance, ExtractionData.Status.IN_PROGRESS)
 
             response = requests.get(url, params=params, headers=headers, timeout=timeout)
-            response.raise_for_status()
             instance.resp_code = response.status_code
             instance.save(update_fields=["resp_code"])
+            response.raise_for_status()
 
             # FIXME: Handle 204
             if response.status_code == 200 or response.status_code == 204:
@@ -287,6 +287,11 @@ class BaseExtractionV2(typing.Generic[ExtractionMetadataTypeVar]):
             )
         return extraction_object
 
+    def _record_resp_code(self, response: requests.Response):
+        # Saved before any raise, so a failed attempt keeps the status it got; NULL means no response arrived
+        self.extraction_object.resp_code = response.status_code
+        self.extraction_object.save(update_fields=["resp_code"])
+
     def _extraction_fetch_graphql(self, url: str, payload: dict, headers: Optional[dict] = None, timeout: int = 30) -> bool:
         if not payload or "query" not in payload:
             return False
@@ -296,8 +301,8 @@ class BaseExtractionV2(typing.Generic[ExtractionMetadataTypeVar]):
             logger.error("Request timed out", exc_info=True, extra=log_extra({"source": self.extraction_object.source}))
             raise e
 
+        self._record_resp_code(response)
         response.raise_for_status()
-        self.extraction_object.resp_code = response.status_code
 
         if response.status_code in [200, 204]:
             response_data = self._extraction_store_data(
@@ -335,6 +340,8 @@ class BaseExtractionV2(typing.Generic[ExtractionMetadataTypeVar]):
             )
             raise e
 
+        self._record_resp_code(response)
+
         if response.status_code == 404:
             logger.error(
                 "The requested url not found",
@@ -348,7 +355,6 @@ class BaseExtractionV2(typing.Generic[ExtractionMetadataTypeVar]):
             raise RateLimitError(retry_after=response.headers.get("Retry-After", None))
 
         response.raise_for_status()
-        self.extraction_object.resp_code = response.status_code
 
         if response.status_code in [200, 204]:
             response_data = self._extraction_store_data(
@@ -382,7 +388,7 @@ class BaseExtractionV2(typing.Generic[ExtractionMetadataTypeVar]):
             parent=parent_extraction,
             metadata=metadata.model_dump(),
             attempt_no=0,
-            resp_code=0,
+            resp_code=None,
         )
 
         if add_to_queue:
