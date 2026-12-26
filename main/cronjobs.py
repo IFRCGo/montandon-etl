@@ -209,7 +209,8 @@ SCHEDULES: dict[str, CronJob] = {
             task="apps.etl.tasks.celery_queue_uptime_check",
             args=(celery_queue_name,),
             schedule=crontab(minute="0", hour="*"),
-            options=CronJobOption(expire_seconds=TimeConstants.SECONDS_IN_A_HOUR),
+            # Runs on the queue it checks, so a queue without a healthy worker misses the check-in
+            options=CronJobOption(expire_seconds=TimeConstants.SECONDS_IN_A_HOUR, queue=celery_queue_name),
             sentry_config=CronJobSentryConfig(
                 failure_issue_threshold=2,
                 checkin_margin=2,
