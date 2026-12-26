@@ -67,6 +67,35 @@ def test_batch_stops_on_soft_time_limit(during):
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize("status_code, body", [(200, b"<html>maintenance</html>"), (200, b""), (204, b"")])
+def test_snapshot_without_readable_data_fails_and_is_fetched_again(status_code, body, settings, tmp_path):
+    settings.MEDIA_ROOT = tmp_path
+    snapshot, next_snapshot = _make_snapshots(2)
+
+    def response(status_code: int, body: bytes):
+        return MagicMock(status_code=status_code, content=body, headers={"Content-Type": "application/json"})
+
+    good = response(200, b'{"timestamp": 1}')
+    bad_attempts = [response(status_code, body)] * (PDCExposureBatchTask.BATCH_ITEM_MAX_RETRIES + 1)
+    task = PDCExposureBatchTask(MagicMock())
+
+    def statuses():
+        return [ExtractionData.objects.get(pk=obj.pk).status for obj in (snapshot, next_snapshot)]
+
+    with (
+        patch(f"{EXTRACT_MODULE}.time.sleep"),
+        patch("requests.get", side_effect=[*bad_attempts, good, good]) as mock_get,
+    ):
+        task.handle([snapshot.pk, next_snapshot.pk])
+        assert statuses() == [Status.FAILED, Status.SUCCESS]
+
+        task.handle([snapshot.pk, next_snapshot.pk])
+        assert statuses() == [Status.SUCCESS, Status.SUCCESS]
+
+    assert mock_get.call_count == len(bad_attempts) + 2
+
+
+@pytest.mark.django_db
 def test_polygon_unexpected_error_is_reported_but_not_raised():
     polygon = _make_extraction(
         PDCExtractionMetaDataType.POLYGON,

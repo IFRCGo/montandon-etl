@@ -287,6 +287,10 @@ class BaseExtractionV2(typing.Generic[ExtractionMetadataTypeVar]):
             )
         return extraction_object
 
+    def _is_expected_not_found(self, response: requests.Response) -> bool:
+        """A 404 that is a normal answer of the source, so it isn't logged as an error"""
+        return False
+
     def _record_resp_code(self, response: requests.Response):
         # Saved before any raise, so a failed attempt keeps the status it got; NULL means no response arrived
         self.extraction_object.resp_code = response.status_code
@@ -342,7 +346,7 @@ class BaseExtractionV2(typing.Generic[ExtractionMetadataTypeVar]):
 
         self._record_resp_code(response)
 
-        if response.status_code == 404:
+        if response.status_code == 404 and not self._is_expected_not_found(response):
             logger.error(
                 "The requested url not found",
                 extra=log_extra({"url": url, "source": self.source_enum}),
@@ -404,7 +408,7 @@ class BaseExtractionV2(typing.Generic[ExtractionMetadataTypeVar]):
         if isinstance(exc, NoDataException):
             logger.warning("NoDataException raised for extraction %s", self.extraction_object.pk)
             self.extraction_object.source_validation_status = ExtractionData.ValidationStatus.NO_DATA
-            self.extraction_object.mark_as_ended(ExtractionData.Status.SUCCESS)
+            self.extraction_object.mark_as_ended(ExtractionData.Status.SUCCESS, update_fields=["source_validation_status"])
             return
 
         retries = self.celery_task.request.retries
