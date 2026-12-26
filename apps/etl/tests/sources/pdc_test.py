@@ -79,7 +79,8 @@ def test_handle_extraction_various_pdc_files(case):
     # Assertions
     assert ExtractionData.objects.count() == 112
     assert Transform.objects.count() == 32
-    assert PyStacLoadData.objects.count() == 672
+    # Every hazard type gets the same hazards, so each fetch replaces the pending rows of the previous one
+    assert PyStacLoadData.objects.count() == 42
 
     # Compare with expected output
     expected_path = dataset_dir / case["expected"]

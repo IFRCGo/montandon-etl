@@ -419,7 +419,8 @@
       "item_id": "gdacs-event-1103107-16",
       "item_datetime": "2025-01-22T01:00:00Z",
       "item_primary_country": "[\"PER\"]",
-      "status": 1
+      "status": 1,
+      "is_historical": false
     }
   }
 ]

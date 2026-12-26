@@ -291,11 +291,19 @@ class PyStacLoadData(EtlTraceResource, Resource):
     item_primary_country = ArrayField(models.CharField(max_length=150), null=True)
 
     status = models.IntegerField(verbose_name=_("status"), choices=Status.choices, default=Status.PENDING)
+    # Rows of historical backfills are held: the cron loader skips them, they are pushed later in bulk (see load_data)
+    is_historical = models.BooleanField(default=False, db_default=False)
 
     class Meta(EtlTraceResource.Meta, Resource.Meta):
         indexes = [
             models.Index(
                 fields=["status"], name="loaddata_pi_status_pending", condition=models.Q(status=Status.PENDING.value)
+            ),
+            # Used by the cron loader: pending rows that are not held, oldest first
+            models.Index(
+                fields=["id"],
+                name="loaddata_pi_pending_live",
+                condition=models.Q(status=Status.PENDING.value, is_historical=False),
             ),
             GinIndex(fields=["item_primary_country"]),  # GinIndex for ArrayField
             models.Index(fields=["item_id", "item_type"]),

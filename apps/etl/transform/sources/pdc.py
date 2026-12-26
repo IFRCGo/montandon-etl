@@ -1,9 +1,10 @@
 import logging
 import os
+from collections import defaultdict
 from pathlib import Path
 
 from django.conf import settings
-from django.db.models import Exists, OuterRef, Q
+from django.db.models import Exists, OuterRef, Q, QuerySet
 from django.db.models.fields.json import KT
 from pystac_monty.sources.common import DataType, File, Memory
 from pystac_monty.sources.pdc import PDCDataSource, PDCDataSourceType, PDCTransformer
@@ -107,6 +108,31 @@ class PDCTransformHandler(BaseTransformerHandler[PDCTransformer, PDCDataSource])
         return lists.filter(better).order_by("-has_snapshot", "-pk").values_list("pk", flat=True).first()
 
     @classmethod
+    def delete_replaced_pending_rows(cls, new_rows: QuerySet[PyStacLoadData]):
+        """
+        Delete the older pending rows of the items in new_rows (from other fetches of the hazard). A row that is
+        pushed late (held, or retried after an eoAPI error) would overwrite the newer item.
+        """
+        rows = list(new_rows.order_by("id").only("id", "collection_id", "item_id", "is_historical"))
+        if not rows:
+            return
+        item_ids: dict[str, list[str]] = defaultdict(list)
+        for row in rows:
+            item_ids[row.collection_id].append(row.item_id)
+
+        for collection_id, collection_item_ids in item_ids.items():
+            older_rows = PyStacLoadData.objects.filter(
+                status=PyStacLoadData.Status.PENDING,
+                collection_id=collection_id,
+                item_id__in=collection_item_ids,
+                id__lt=rows[0].pk,
+            )
+            if rows[0].is_historical:
+                # Live rows load within minutes. Without them the items are missing in STAC until the bulk push
+                older_rows = older_rows.filter(is_historical=True)
+            older_rows.delete()
+
+    @classmethod
     def handle_transformation(cls, extraction_id: int, version: str):
         extraction_obj = cls.get_exposure_list_extraction(ExtractionData.objects.get(id=extraction_id))
         trace_id = get_trace_id(extraction_obj)
@@ -146,12 +172,14 @@ class PDCTransformHandler(BaseTransformerHandler[PDCTransformer, PDCDataSource])
                 extra={"extraction_id": extraction_obj.pk},
             )
             own_pending_rows.delete()
-        elif previous_max_id is not None and (
+        elif (
             # The same Transform row as the base handler's
-            Transform.objects.filter(extraction=extraction_obj, trace_id=trace_id).first().status  # type: ignore[union-attr]
-            == Transform.Status.SUCCESS
+            (transform_obj := Transform.objects.filter(extraction=extraction_obj, trace_id=trace_id).first())
+            and transform_obj.status == Transform.Status.SUCCESS
         ):
-            own_pending_rows.filter(id__lte=previous_max_id).delete()
+            if previous_max_id is not None:
+                own_pending_rows.filter(id__lte=previous_max_id).delete()
+            cls.delete_replaced_pending_rows(own_pending_rows)
 
     @classmethod
     def get_schema_data(cls, extraction_obj: ExtractionData, dir_uuid: str):
