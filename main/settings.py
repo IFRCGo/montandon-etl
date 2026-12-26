@@ -124,6 +124,9 @@ env = environ.Env(
     PDC_SENTRY_BASE_URL=(str, "https://sentry.pdc.org"),
     PDC_START_DATE=(str, date.today().replace(day=1).isoformat()),
     PDC_EXTRACTION_INTERVAL_YEARS=(int, 2),
+    # Historical PDC sweeper (apps.etl.tasks): targets per part per run, and how far back it looks for stale transforms
+    PDC_SWEEP_LIMIT=(int, 1000),
+    PDC_SWEEP_LOOKBACK_DAYS=(int, 180),
     USGS_DATA_URL=(str, "https://earthquake.usgs.gov"),
     USGS_START_DATE=(str, date.today().replace(day=1).isoformat()),
     TRANSFORM_SUCCESS_RATE=(int, 80),
@@ -178,6 +181,8 @@ PDC_ARCGIS_USERNAME = env("PDC_ARCGIS_USERNAME")
 PDC_SENTRY_AUTHORIZATION_KEY = env("PDC_SENTRY_AUTHORIZATION_KEY")
 PDC_SENTRY_BASE_URL = env("PDC_SENTRY_BASE_URL")
 PDC_START_DATE = env("PDC_START_DATE")
+PDC_SWEEP_LIMIT = env("PDC_SWEEP_LIMIT")
+PDC_SWEEP_LOOKBACK_DAYS = env("PDC_SWEEP_LOOKBACK_DAYS")
 USGS_DATA_URL = env("USGS_DATA_URL")
 USGS_START_DATE = env("USGS_START_DATE")
 

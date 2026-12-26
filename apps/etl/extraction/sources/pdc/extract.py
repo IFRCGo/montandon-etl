@@ -98,6 +98,10 @@ class PDCExtractionMetadata(pydantic.BaseModel):
     # - keep backfill rows out of the daily cron's start date (see extract_and_transform_pdc_latest_data)
     # - pause between requests. FIXME: remove the pause in future, added due to request from PDC team (delay of 5 seconds)
     is_historical: bool = False
+    # Retriggers done by apps.etl.tasks.sweep_failed_historical_pdc_rows
+    auto_retrigger_count: int = 0
+    # Transforms done by apps.etl.tasks.sweep_stale_historical_pdc_transforms
+    auto_retransform_count: int = 0
     exposure_detail: typing.Optional[PdcExposureMetadata] = None
     hazard: typing.Optional[PdcHazardInputMetadata] = None
     exposure_list: typing.Optional[PDCExposurelistMetadata] = None
@@ -349,6 +353,8 @@ class PDCExtractionV2(BaseExtractionV2[PDCExtractionMetadata]):
         if not has_pending:
             return
 
+        # A signature goes to its task's declared queue unless set, so the queues are set here: historical work
+        # stays off the daily queues
         batch_tasks = [
             PDCExposureBatchTask.task.si(all_pks[i : i + PDCExposureBatchTask.BATCH_SIZE]).set(queue=self.celery_queue)
             for i in range(0, len(all_pks), PDCExposureBatchTask.BATCH_SIZE)
