@@ -431,3 +431,24 @@ def test_transform_does_not_need_the_polygon(polygon):
         assert has_map
     elif polygon != "empty_file":
         assert not has_map
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("failure", ["geocoder_down", "hazard_missing_from_page"])
+def test_failed_retransform_keeps_the_pending_items(failure):
+    from apps.etl.models import PyStacLoadData, Transform
+
+    exp_list_extraction, _ = _make_transform_ready_hazard([])
+    PDCTransformHandler.task(exp_list_extraction.pk)
+    pending_ids = set(PyStacLoadData.objects.values_list("id", flat=True))
+    assert len(pending_ids) == 2  # event and hazard
+
+    if failure == "geocoder_down":
+        with patch("pystac_monty.geocoding.requests.get", side_effect=requests.ConnectionError("down")):
+            PDCTransformHandler.task(exp_list_extraction.pk)
+    else:
+        exp_list_extraction.parent.resp_data.save("hazard.json", ContentFile(b"[]"))
+        PDCTransformHandler.task(exp_list_extraction.pk)
+
+    assert Transform.objects.get().status == Transform.Status.FAILED
+    assert set(PyStacLoadData.objects.values_list("id", flat=True)) == pending_ids

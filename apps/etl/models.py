@@ -3,6 +3,7 @@ import typing
 from django.contrib.postgres.fields import ArrayField
 from django.contrib.postgres.indexes import GinIndex
 from django.db import models
+from django.db.models.fields.json import KT
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
@@ -214,6 +215,12 @@ class ExtractionData(EtlResource):
             models.Index(fields=["source", "status"]),
             models.Index(fields=["source_validation_status"]),
             models.Index(fields=["parent", "status"]),
+            # Used by PDCTransformHandler.get_same_hazard_exposure_lists
+            models.Index(
+                KT("metadata__exposure_list__hazard_uuid"),
+                name="etl_pdc_list_hazard_uuid_idx",
+                condition=models.Q(source=2),  # Source.PDC
+            ),
         ]
 
     # TODO: We do not need to store URL but we need to store data that can be used to retrigger the data.
