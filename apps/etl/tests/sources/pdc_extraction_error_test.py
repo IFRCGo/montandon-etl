@@ -116,7 +116,7 @@ def test_other_types_still_raise_unexpected_errors():
         PDCExtractionMetaDataType.EXPOSURE_LIST,
         exposure_list=PDCExposurelistMetadata(hazard_uuid="uuid-1", hazard_id=1, geo_obj_id=None),
     )
-    with patch("requests.get", side_effect=ValueError("boom")), patch.object(PDCTransformHandler.task, "delay"):
+    with patch("requests.get", side_effect=ValueError("boom")), patch.object(PDCTransformHandler.task, "apply_async"):
         result = PDCExtractionV2.task.apply(args=(exposure_list.pk,))
 
     assert isinstance(result.result, ValueError)
@@ -144,7 +144,7 @@ def test_polygon_unexpected_error_does_not_block_exposure_lists():
     with (
         patch("requests.post", return_value=_response(hazards)),
         patch("requests.get", side_effect=mock_get),
-        patch.object(PDCTransformHandler.task, "delay") as mock_transform,
+        patch.object(PDCTransformHandler.task, "apply_async") as mock_transform,
     ):
         PDCExtractionV2.task.apply(args=(page.pk,))
 

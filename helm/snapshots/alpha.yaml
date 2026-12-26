@@ -814,6 +814,109 @@ spec:
               name: celery-heartbeat
 ---
 # Source: montandon-etl-helm/charts/app/templates/worker/deployment.yaml
+# Queue: pdc-historical-transform
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: monty-etl-worker-pdc-historical-transform
+  annotations:
+    argocd.argoproj.io/sync-wave: "30"
+    reloader.stakater.com/auto: "true"
+  labels:
+    app: monty-etl
+    component: worker
+    queue: pdc-historical-transform
+    environment: ALPHA
+    release: release-name
+spec:
+  revisionHistoryLimit: 1
+  selector:
+    matchLabels:
+      app: monty-etl
+      component: worker
+      queue: pdc-historical-transform
+  template:
+    metadata:
+      annotations:
+        checksum/secret: 0abfd572ef2a2b75175be23e1222358efcb3e7a2ab63c33d3d4b72028ca2b612
+        checksum/configmap: 5f855898b0cb3050802b8f7644d4d15f728eab8d23602eecf2b93a857bdd4a00
+      labels:
+        app: monty-etl
+        component: worker
+        queue: pdc-historical-transform
+    spec:
+      volumes:
+        - emptyDir:
+            medium: Memory
+            sizeLimit: 1Mi
+          name: celery-heartbeat
+      containers:
+        - name: worker
+          command:
+            - celery
+            - -A
+            - main
+            - worker
+            - -l
+            - INFO
+            - --prefetch-multiplier
+            - "1"
+            - -Q
+            - pdc-historical-transform
+            - --concurrency
+            - "2"
+            - --max-tasks-per-child
+            - "25"
+          image: "local.example.com/ifrcgo/montandon-etl:develop.xxxxxxxx"
+          imagePullPolicy: IfNotPresent
+          livenessProbe:
+            exec:
+              command:
+              - banjo-celery-probe
+            failureThreshold: 6
+            periodSeconds: 20
+            timeoutSeconds: 5
+          startupProbe:
+            exec:
+              command:
+              - banjo-celery-probe
+            failureThreshold: 30
+            periodSeconds: 5
+          resources:
+            limits:
+              memory: 2Gi
+            requests:
+              cpu: "0.1"
+              memory: 1.5Gi
+          envFrom:
+            - secretRef:
+                name: monty-etl-secret
+            - configMapRef:
+                name: monty-etl-env-name
+          env:
+            - name: DJANGO_APP_TYPE
+              value: "worker"
+            - name: CACHE_REDIS_URL
+              value: redis://monty-dragonfly:6379/1
+            - name: CELERY_RABBITMQ_CONNECTION_STRING
+              valueFrom:
+                secretKeyRef:
+                  key: connection_string
+                  name: monty-rabbitmq-default-user
+            - name: CELERY_RABBITMQ_VHOST
+              value: celery
+            - name: CELERY_RESULT_BACKEND
+              value: redis://monty-dragonfly:6379/0
+            - name: GEOCODER_URL
+              value: http://monty-geocoder:80
+            
+            - name: BANJO_CELERY_HEARTBEAT_FILE
+              value: "/var/run/celery/worker_heartbeat"
+          volumeMounts:
+            - mountPath: /var/run/celery
+              name: celery-heartbeat
+---
+# Source: montandon-etl-helm/charts/app/templates/worker/deployment.yaml
 # Queue: transform
 apiVersion: apps/v1
 kind: Deployment
@@ -1448,6 +1551,31 @@ spec:
     metadata:
       mode: QueueLength
       queueName: pdc-historical-extraction
+      value: "1000"
+      vhostName: celery
+    type: rabbitmq
+---
+# Source: montandon-etl-helm/charts/app/templates/extraManifests.yaml
+# Manifest: keda-scaledobject-pdc-historical-transform
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "40"
+  name: monty-autoscaler-pdc-historical-transform
+spec:
+  cooldownPeriod: 30
+  maxReplicaCount: 8
+  minReplicaCount: 1
+  pollingInterval: 5
+  scaleTargetRef:
+    name: 'monty-etl-worker-pdc-historical-transform'
+  triggers:
+  - authenticationRef:
+      name: keda-trigger-auth-rabbitmq-conn
+    metadata:
+      mode: QueueLength
+      queueName: pdc-historical-transform
       value: "1000"
       vhostName: celery
     type: rabbitmq

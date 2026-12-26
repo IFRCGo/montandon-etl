@@ -1,6 +1,6 @@
 import json
 from datetime import date
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock, call, patch
 
 import pytest
 
@@ -12,11 +12,13 @@ from apps.etl.extraction.sources.pdc.extract import (
     PDCExtractionMetaDataType,
     PDCExtractionV2,
 )
-from apps.etl.models import ExtractionData
-from apps.etl.mutations import run_pipeline_retrigger
+from apps.etl.models import ExtractionData, Transform
+from apps.etl.mutations import run_pipeline_retrigger, run_transform_retrigger, trigger_pdc_transform
+from apps.etl.transform.sources.pdc import PDCTransformHandler
 from main.celery import CeleryQueue
 
 CASES = [(True, CeleryQueue.PDC_HISTORICAL_EXTRACTION), (False, CeleryQueue.PDC_EXTRACTION)]
+TRANSFORM_CASES = [(True, CeleryQueue.PDC_HISTORICAL_TRANSFORM), (False, CeleryQueue.TRANSFORM)]
 
 
 def _make_exposure_list(is_historical: bool) -> ExtractionData:
@@ -94,3 +96,48 @@ def test_retrigger_uses_the_queue_of_the_run(is_historical, queue):
         run_pipeline_retrigger([exposure_list.pk])
     signatures = [sig for call in mock_group.call_args_list for sig in call.args[0]]
     assert [sig.options["queue"] for sig in signatures] == [queue]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("is_historical, queue", TRANSFORM_CASES)
+def test_exposure_list_transform_uses_the_queue_of_the_row(is_historical, queue):
+    exposure_list = _make_exposure_list(is_historical)
+    with (
+        patch("requests.get", return_value=MagicMock(status_code=200, content=b'["1"]', headers={})),
+        patch("apps.etl.extraction.sources.pdc.extract.time.sleep"),
+        patch("apps.etl.extraction.sources.pdc.extract.chord") as mock_chord,
+    ):
+        PDCExtractionV2(MagicMock(), exposure_list.pk).handle()
+
+    body = mock_chord.return_value.call_args.args[0]
+    assert body.options["queue"] == queue
+    assert [errback["options"]["queue"] for errback in body.options["link_error"]] == [queue]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("is_historical, queue", TRANSFORM_CASES)
+def test_exposure_list_error_transform_uses_the_queue_of_the_row(is_historical, queue):
+    exposure_list = _make_exposure_list(is_historical)
+    with (
+        patch("requests.get", return_value=MagicMock(status_code=200, content=b"[]", headers={})),
+        patch("apps.etl.extraction.sources.pdc.extract.time.sleep"),
+        patch.object(PDCTransformHandler.task, "apply_async") as mock_transform,
+    ):
+        PDCExtractionV2(MagicMock(), exposure_list.pk).handle()
+
+    mock_transform.assert_called_once_with((exposure_list.pk,), queue=queue)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("is_historical, queue", TRANSFORM_CASES)
+def test_transform_retrigger_uses_the_queue_of_the_row(is_historical, queue):
+    exposure_list = _make_exposure_list(is_historical)
+    transform = Transform.objects.create(
+        extraction=exposure_list, trace_id=exposure_list.trace_id, status=Transform.Status.FAILED
+    )
+
+    with patch.object(PDCTransformHandler.task, "apply_async") as mock_transform:
+        run_transform_retrigger([transform.pk])
+        trigger_pdc_transform([exposure_list.trace_id], [exposure_list.pk])
+
+    assert mock_transform.call_args_list == [call((exposure_list.pk,), queue=queue)] * 2

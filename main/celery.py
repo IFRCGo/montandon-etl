@@ -36,6 +36,7 @@ class CeleryQueue:
     USGS_EXTRACTION = "usgs-extraction"
     PDC_EXTRACTION = "pdc-extraction"
     PDC_HISTORICAL_EXTRACTION = "pdc-historical-extraction"
+    PDC_HISTORICAL_TRANSFORM = "pdc-historical-transform"
 
 
 app.conf.task_default_queue = CeleryQueue.DEFAULT

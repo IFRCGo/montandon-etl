@@ -355,7 +355,9 @@ class PDCExtractionV2(BaseExtractionV2[PDCExtractionMetadata]):
         ]
         # NOTE: Transform once per hazard after all the exposure details (snapshots) are extracted.
         # Event and hazard items are created once with impact items for every changed snapshot.
-        transform_task = PDCTransformHandler.task.si(self.extraction_object.pk)
+        transform_task = PDCTransformHandler.task.si(self.extraction_object.pk).set(
+            queue=PDCTransformHandler.get_queue(self.extraction_object)
+        )
         chord(batch_tasks)(transform_task.clone().on_error(transform_task))
 
     def handle_polygon(self):
@@ -393,7 +395,9 @@ class PDCExtractionV2(BaseExtractionV2[PDCExtractionMetadata]):
                 self.extraction_metadata.type == PDCExtractionMetaDataType.EXPOSURE_LIST
                 and self.extraction_object.status != ExtractionData.Status.ON_RETRY
             ):
-                PDCTransformHandler.task.delay(self.extraction_object.pk)
+                PDCTransformHandler.task.apply_async(
+                    (self.extraction_object.pk,), queue=PDCTransformHandler.get_queue(self.extraction_object)
+                )
 
     @typing.override
     def handle_extract(self, retrigger: bool, failed_int: int | None = None):

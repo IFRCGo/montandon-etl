@@ -45,6 +45,13 @@ class PDCTransformHandler(BaseTransformerHandler[PDCTransformer, PDCDataSource])
         return extraction_obj
 
     @classmethod
+    def get_queue(cls, extraction_obj: ExtractionData) -> str:
+        """Historical backfills are transformed in their own queue so that they don't delay the daily transforms"""
+        if (extraction_obj.metadata or {}).get("is_historical"):
+            return CeleryQueue.PDC_HISTORICAL_TRANSFORM
+        return CeleryQueue.TRANSFORM
+
+    @classmethod
     def get_exposure_detail_extractions(cls, exposure_list_obj: ExtractionData) -> list[ExtractionData]:
         """Successful exposure details (snapshots) with distinct changes, latest snapshot first"""
         from apps.etl.extraction.sources.pdc.extract import PDCExtractionMetaDataType

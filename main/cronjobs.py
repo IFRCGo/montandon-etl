@@ -223,6 +223,7 @@ SCHEDULES: dict[str, CronJob] = {
             "usgs-extraction",
             "pdc-extraction",
             "pdc-historical-extraction",
+            "pdc-historical-transform",
         ]
         # Note:
         # This list needs to be updated based on what we have
