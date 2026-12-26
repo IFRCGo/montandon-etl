@@ -198,6 +198,9 @@ ALLOWED_HOSTS = typing.cast(list[str], env("DJANGO_ALLOWED_HOSTS"))
 # Celery
 CELERY_BROKER_URL = f"{env('CELERY_RABBITMQ_CONNECTION_STRING')}{env('CELERY_RABBITMQ_VHOST')}"
 CELERY_RESULT_BACKEND = env("CELERY_RESULT_BACKEND")
+# A chord's counter lives in the result backend. If it expires while the chord's tasks wait in the queue (a backlog or
+# paused workers), the chord never completes and its next step never runs
+CELERY_RESULT_EXPIRES = 7 * 24 * 60 * 60  # seconds (7 days)
 CELERY_TIMEZONE = TIME_ZONE
 CELERY_EVENT_QUEUE_PREFIX = "etl-celery-"
 CELERY_ACKS_LATE = True
