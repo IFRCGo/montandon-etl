@@ -8,7 +8,7 @@ from enum import Enum
 import pydantic
 import requests
 from celery import chord, group
-from celery.exceptions import SoftTimeLimitExceeded
+from celery.exceptions import Retry, SoftTimeLimitExceeded
 
 from apps.etl.extraction.sources.base.handler import BaseExtractionV2, NoDataException
 from apps.etl.models import ExtractionData, HazardType
@@ -330,21 +330,20 @@ class PDCExtractionV2(BaseExtractionV2[PDCExtractionMetadata]):
     def handle_extract_error(self, exc: Exception):
         try:
             return super().handle_extract_error(exc)
+        except Retry:
+            # Celery schedules the retry (the row is ON_RETRY)
+            raise
         except Exception:
-            # An error here breaks the page's chord, so none of its exposure lists would run.
-            # The polygon is optional for the transform: report the error and let the chord continue.
-            # NOTE: celery's Retry also comes through here (status is ON_RETRY) and must be raised.
-            if (
-                self.extraction_metadata.type != PDCExtractionMetaDataType.POLYGON
-                or self.extraction_object.status != ExtractionData.Status.FAILED
-            ):
+            # The polygon is optional for the transform (map asset only). Raising here breaks the
+            # page's chord, so none of its exposure lists would run.
+            if self.extraction_metadata.type != PDCExtractionMetaDataType.POLYGON:
                 raise
             logger.exception(
                 "Polygon extraction failed",
                 extra=log_extra({"source": self.source_enum, "extraction": self.extraction_object.pk}),
             )
         finally:
-            # Exposure list is not available (no data / failed): still transform using hazard data only.
+            # A failed or empty exposure list still transforms with the hazard data only, but not while a retry is pending
             if (
                 self.extraction_metadata.type == PDCExtractionMetaDataType.EXPOSURE_LIST
                 and self.extraction_object.status != ExtractionData.Status.ON_RETRY
@@ -384,9 +383,6 @@ class PDCExtractionV2(BaseExtractionV2[PDCExtractionMetadata]):
         bind=True,
         base=RetryableTask,
         queue=CeleryQueue.PDC_EXTRACTION,
-        # NOTE: handle_extract_error enforces the actual limits. Celery's default (3) is lower than the
-        # rate-limit one, so celery would give up first and leave the row in ON_RETRY.
-        max_retries=BaseExtractionV2.MAX_RATE_LIMIT_RETRY_LIMIT,
     )
     def task(celery_task, extraction_id, retrigger: bool = False, failed_int: int | None = None):
         PDCExtractionV2(celery_task, extraction_id).handle(retrigger=retrigger, failed_int=failed_int)

@@ -7,6 +7,7 @@ from typing import Any, Callable, Optional
 
 import pydantic
 import requests
+from celery.exceptions import Retry
 from django.db import models
 from django.utils.functional import cached_property
 
@@ -343,9 +344,8 @@ class BaseExtractionV2(typing.Generic[ExtractionMetadataTypeVar]):
 
         # NOTE: Handle Ratelimit manually
         if response.status_code in self.RETRY_STATUS_CODE:
-            retry_after = response.headers.get("Retry-After", None)
-            retry_after = retry_after and int(retry_after)
-            raise RateLimitError(retry_after=retry_after)
+            # NOTE: handle_extract_error falls back to the backoff when the value isn't whole seconds (eg: a date)
+            raise RateLimitError(retry_after=response.headers.get("Retry-After", None))
 
         response.raise_for_status()
         self.extraction_object.resp_code = response.status_code
@@ -404,7 +404,8 @@ class BaseExtractionV2(typing.Generic[ExtractionMetadataTypeVar]):
         retries = self.celery_task.request.retries
 
         if isinstance(exc, RateLimitError):
-            if retries >= self.MAX_RATE_LIMIT_RETRY_LIMIT:
+            max_retries = self.MAX_RATE_LIMIT_RETRY_LIMIT
+            if retries >= max_retries:
                 logger.warning("Max retries reached for request error.")
                 self.extraction_object.mark_as_ended(ExtractionData.Status.FAILED)
                 return
@@ -430,7 +431,8 @@ class BaseExtractionV2(typing.Generic[ExtractionMetadataTypeVar]):
                 logger.warning(f"Rate limited. Retrying in {delay:.2f} seconds (backoff).")
 
         elif isinstance(exc, requests.exceptions.RequestException):
-            if retries >= self.MAX_RETRY_LIMIT:
+            max_retries = self.MAX_RETRY_LIMIT
+            if retries >= max_retries:
                 logger.warning("Max retries reached for request error.")
                 self.extraction_object.mark_as_ended(ExtractionData.Status.FAILED)
                 return
@@ -456,7 +458,14 @@ class BaseExtractionV2(typing.Generic[ExtractionMetadataTypeVar]):
 
         # Increment attempt_no
         ExtractionData.objects.filter(pk=self.extraction_object.pk).update(attempt_no=models.F("attempt_no") + 1)
-        raise self.celery_task.retry(exc=exc, countdown=delay)
+        try:
+            raise self.celery_task.retry(exc=exc, countdown=delay, max_retries=max_retries)
+        except Retry:
+            raise
+        except Exception:
+            # NOTE: retry() re-raises exc when the task is called directly or cannot be retried
+            self.extraction_object.mark_as_ended(ExtractionData.Status.FAILED)
+            raise
 
     def handle(self, retrigger: bool = False, failed_int: int | None = None):
         self.extraction_object.mark_as_started()
