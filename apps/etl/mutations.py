@@ -165,6 +165,7 @@ def run_pipeline_retrigger(extraction_objects_ids: List[int]) -> None:
             if obj.status == ExtractionData.Status.SUCCESS:
                 continue
             obj.status = ExtractionData.Status.PENDING
+            # Cleared so the row doesn't show the previous attempt's times until the new attempt sets them
             obj.started_at = None
             obj.ended_at = None
             obj.save(update_fields=["status", "started_at", "ended_at"])
@@ -188,10 +189,6 @@ def run_pipeline_retrigger(extraction_objects_ids: List[int]) -> None:
             | set(pdc_list_objects.values_list("trace", flat=True))
             | set(pdc_detail_objects.values_list("trace", flat=True))
         )
-        pdc_hazard_objects = [PDCExtractionV2.task.si(obj.id) for obj in pdc_hazard_objects]
-        polygon_tasks = [PDCExtractionV2.task.si(obj.id) for obj in pdc_polygon_objects]
-        list_tasks = [PDCExtractionV2.task.si(obj.id) for obj in pdc_list_objects]
-        detail_tasks = [PDCExtractionV2.task.si(obj.id) for obj in pdc_detail_objects]
         # NOTE: Retriggered exposure details are transformed (with all the snapshots) via their EXPOSURE_LIST.
         # A retriggered polygon only fixes the map asset in the database. Its hazard must be transformed again
         # to put the map in STAC. Only lists that are already extracted (SUCCESS) are added here: the others
@@ -206,13 +203,20 @@ def run_pipeline_retrigger(extraction_objects_ids: List[int]) -> None:
             )
         )
 
+        transform_task = trigger_pdc_transform.si(trace_ids, exposure_list_ids)
+
+        def get_tasks(objects) -> list:
+            # NOTE: The transform is also each step's errback: a failed step stops the steps after it,
+            # and the data re-fetched before the failure must still reach STAC
+            return [PDCExtractionV2.task.si(obj.id).on_error(transform_task) for obj in objects]
+
         pdc_retrigger_workflow = chord(
-            pdc_hazard_objects,
+            get_tasks(pdc_hazard_objects),
             chain(
-                group(polygon_tasks),
-                group(list_tasks),
-                group(detail_tasks),
-                trigger_pdc_transform.si(trace_ids, exposure_list_ids),
+                group(get_tasks(pdc_polygon_objects)),
+                group(get_tasks(pdc_list_objects)),
+                group(get_tasks(pdc_detail_objects)),
+                transform_task.clone(),
             ),
         )
         pdc_retrigger_workflow.apply_async()

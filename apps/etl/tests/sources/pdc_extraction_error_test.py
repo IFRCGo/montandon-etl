@@ -179,3 +179,46 @@ def test_polygon_retrigger_transforms_its_exposure_list(list_status, is_transfor
 
     exposure_list_ids = mock_transform.call_args.args[1]
     assert exposure_list_ids == ([exposure_list.pk] if is_transformed else [])
+
+
+@pytest.mark.django_db
+def test_retrigger_transforms_even_when_a_step_fails():
+    exposure_list = _make_extraction(
+        PDCExtractionMetaDataType.EXPOSURE_LIST,
+        exposure_list=PDCExposurelistMetadata(hazard_uuid="uuid-1", hazard_id=1, geo_obj_id=None),
+    )
+    exposure_list.mark_as_ended(Status.SUCCESS)
+    snapshot = PDCExtractionV2.init_extraction(
+        metadata=PDCExtractionMetadata(
+            url="https://example.com",
+            type=PDCExtractionMetaDataType.EXPOSURE_DETAIL,
+            exposure_detail=PdcExposureMetadata(exposure_id="1", hazard_uuid="uuid-1"),
+        ),
+        parent_extraction=exposure_list,
+        add_to_queue=False,
+    )
+    snapshot.mark_as_ended(Status.FAILED)
+
+    with patch("apps.etl.mutations.chord") as mock_chord:
+        run_pipeline_retrigger([snapshot.pk])
+
+    signatures = list(_walk(mock_chord.call_args.args[1]))
+    transforms = [sig for sig in signatures if sig.task == "apps.etl.mutations.trigger_pdc_transform"]
+    assert len(transforms) == 1
+    assert transforms[0].args[1] == [exposure_list.pk]
+    # Every step also has the transform as its errback
+    steps = [sig for sig in signatures if sig.task == PDCExtractionV2.task.name]
+    assert steps
+    for step in steps:
+        assert [(errback["task"], list(errback["args"])) for errback in step.options["link_error"]] == [
+            (transforms[0].task, list(transforms[0].args))
+        ]
+
+
+def _walk(signature):
+    """Every task signature in a Celery workflow"""
+    children = [*getattr(signature, "tasks", []), *filter(None, [getattr(signature, "body", None)])]
+    if not children:
+        yield signature
+    for child in children:
+        yield from _walk(child)
