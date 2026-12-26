@@ -6,6 +6,7 @@ import typing
 from enum import Enum
 
 import pydantic
+import requests
 from celery import chord, group
 from celery.exceptions import SoftTimeLimitExceeded
 
@@ -51,6 +52,11 @@ class Restriction(pydantic.BaseModel):
     createDate: typing.Optional[str] | None = None
     typeId: typing.Optional[str] | None = None
     categoryId: typing.Literal["EVENT", "EXCERCISE", "RESPONSE", "OTHER"] | None = None
+
+
+# Sent with every search page, so pages don't skip or repeat hazards. hazardId breaks ties between hazards with
+# the same createDate. Not kept in the row metadata: jsonb doesn't keep the key order, which sets the sort priority.
+PDC_HAZARD_ORDER = {"orderlist": {"createDate": "ASC", "hazardId": "ASC"}}
 
 
 class PdcHazardInputMetadata(pydantic.BaseModel):
@@ -152,29 +158,38 @@ class PDCExtractionV2(BaseExtractionV2[PDCExtractionMetadata]):
     def handle_type_hazard(self, retrigger: bool, failed_int: int | None):
         extraction_status = self._extraction_fetch_url(
             self.extraction_metadata.url,
-            data=json.dumps(self.extraction_metadata.hazard.model_dump(exclude={"prev_hazard_page_obj_id"})),  # type: ignore
+            data=json.dumps(
+                {
+                    **self.extraction_metadata.hazard.model_dump(exclude={"prev_hazard_page_obj_id"}),  # type: ignore[union-attr]
+                    "order": PDC_HAZARD_ORDER,
+                }
+            ),
             headers=self._get_request_headers(),
             method="post",
         )
+        # Raised so the row is retried and ends FAILED: a SUCCESS page without data has no hazards and no next page
         if not extraction_status:
-            logger.warning(
-                "Failed to extract data",
-                extra=log_extra({"source": self.source_enum, "extraction": self.extraction_object}),
-            )
+            raise requests.RequestException(f"Hazard page returned HTTP {self.extraction_object.resp_code}")
+
+        # 204 No Content is a page with no hazards, like a 200 with []
+        if self.extraction_object.resp_code == 204:
             return
 
         if not self.extraction_object.resp_data:
-            logger.warning(
-                "Response data object is not available",
-                extra=log_extra({"source": self.source_enum, "extraction": self.extraction_object}),
-            )
-            return
+            raise requests.RequestException("Hazard page response has no data")
         response_data = json.loads(self.extraction_object.resp_data.read())
         if response_data and len(response_data) == 100:
             next_page = self.extraction_metadata.hazard.pagination.page + 1  # type: ignore[union-attr]
-            next_page_extraction = self._find_existing_child(
-                metadata__type=PDCExtractionMetaDataType.HAZARD,
-                metadata__hazard__pagination__page=next_page,
+            # Next pages have no parent; they point back to this page instead
+            next_page_extraction = (
+                ExtractionData.objects.filter(
+                    source=self.source_enum,
+                    id__gt=self.extraction_object.id,
+                    metadata__type=PDCExtractionMetaDataType.HAZARD,
+                    metadata__hazard__prev_hazard_page_obj_id=self.extraction_object.id,
+                )
+                .order_by("-id")
+                .first()
             )
             if next_page_extraction is None:
                 data = self.extraction_metadata.hazard.model_copy(deep=True)  # type: ignore[union-attr]

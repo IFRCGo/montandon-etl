@@ -3,6 +3,7 @@ from datetime import date, datetime, timedelta
 from unittest.mock import MagicMock, patch
 
 import pytest
+import requests
 
 from apps.etl.etl_tasks.pdc import (
     HAZARD_TYPE_MAP,
@@ -84,7 +85,10 @@ def test_historical_flag_is_not_sent_to_pdc():
     assert row.metadata["is_historical"] is True
 
     extractor = PDCExtractionV2(MagicMock(), row.pk)
-    with patch.object(PDCExtractionV2, "_extraction_fetch_url", return_value=False) as mock_fetch:
+    with (
+        patch.object(PDCExtractionV2, "_extraction_fetch_url", return_value=False) as mock_fetch,
+        pytest.raises(requests.RequestException),
+    ):
         extractor.handle_type_hazard(retrigger=False, failed_int=None)
 
-    assert set(json.loads(mock_fetch.call_args.kwargs["data"])) == {"pagination", "restrictions"}
+    assert set(json.loads(mock_fetch.call_args.kwargs["data"])) == {"pagination", "order", "restrictions"}
