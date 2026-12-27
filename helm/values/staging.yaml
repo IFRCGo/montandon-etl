@@ -12,3 +12,7 @@ app:
         resources:
           requests:
             memory: 1.5Gi
+      pdc-historical-transform:
+        resources:
+          requests:
+            memory: 1.5Gi

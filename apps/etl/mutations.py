@@ -112,16 +112,17 @@ def run_transform_retrigger(transform_objects_ids: List[int]) -> None:
     )
     if failed_transform_objects.exists():
         failed_transform_objects.update(status=Transform.Status.PENDING, started_at=None, ended_at=None)
-        pdc_exposure_list_ids = set()
+        pdc_exposure_lists: dict[int, ExtractionData] = {}
         for obj in failed_transform_objects.select_related("extraction"):
             if obj.extraction.source == ExtractionData.Source.PDC:
                 # NOTE: PDC is transformed once per EXPOSURE_LIST (with all the snapshots)
-                pdc_exposure_list_ids.add(PDCTransformHandler.get_exposure_list_extraction(obj.extraction).pk)
+                exposure_list = PDCTransformHandler.get_exposure_list_extraction(obj.extraction)
+                pdc_exposure_lists[exposure_list.pk] = exposure_list
                 continue
             transform_class = source_transform_map[obj.extraction.source]
             transform_class.task.delay(obj.extraction.id)
-        for exposure_list_id in pdc_exposure_list_ids:
-            PDCTransformHandler.task.delay(exposure_list_id)
+        for exposure_list in pdc_exposure_lists.values():
+            PDCTransformHandler.task.apply_async((exposure_list.pk,), queue=PDCTransformHandler.get_queue(exposure_list))
 
 
 @shared_task
@@ -145,8 +146,12 @@ def trigger_pdc_transform(trace_ids: List[int], exposure_list_ids: List[int] | N
         list_ids.add(PDCTransformHandler.get_exposure_list_extraction(transform_obj.extraction).pk)
 
     failed_transform_objs.update(status=Transform.Status.PENDING, started_at=None, ended_at=None)
-    for list_id in list_ids:
-        PDCTransformHandler.task.delay(list_id)
+    for exposure_list in ExtractionData.objects.filter(id__in=list_ids).only("id", "metadata"):
+        PDCTransformHandler.task.apply_async((exposure_list.pk,), queue=PDCTransformHandler.get_queue(exposure_list))
+
+
+def _get_pdc_task(obj: ExtractionData):
+    return PDCExtractionV2.task.si(obj.pk).set(queue=PDCExtractionV2.get_queue(obj))
 
 
 @shared_task
@@ -208,7 +213,7 @@ def run_pipeline_retrigger(extraction_objects_ids: List[int]) -> None:
         def get_tasks(objects) -> list:
             # NOTE: The transform is also each step's errback: a failed step stops the steps after it,
             # and the data re-fetched before the failure must still reach STAC
-            return [PDCExtractionV2.task.si(obj.id).on_error(transform_task) for obj in objects]
+            return [_get_pdc_task(obj).on_error(transform_task) for obj in objects]
 
         pdc_retrigger_workflow = chord(
             get_tasks(pdc_hazard_objects),

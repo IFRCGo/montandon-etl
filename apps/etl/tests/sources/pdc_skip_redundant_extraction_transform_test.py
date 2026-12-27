@@ -19,6 +19,7 @@ from apps.etl.extraction.sources.pdc.extract import (
 )
 from apps.etl.models import ExtractionData
 from apps.etl.transform.sources.pdc import PDCTransformHandler
+from main.celery import CeleryQueue
 
 HAZARD_UUID = "62006159-a6da-45d8-b739-8d0940876fa1"
 HAZARD_ID = 352320
@@ -100,7 +101,7 @@ def test_batch_task_marks_unchanged_data_and_resets_after_failure():
     with (
         patch("requests.get", side_effect=mock_get),
         patch("apps.etl.extraction.sources.pdc.extract.time.sleep"),
-        patch.object(PDCTransformHandler.task, "delay") as mock_transform_delay,
+        patch.object(PDCTransformHandler.task, "apply_async") as mock_transform,
     ):
         PDCExposureBatchTask(celery_task=MagicMock()).handle([item_1.pk, item_2.pk, item_3.pk, item_4.pk, item_5.pk])
 
@@ -135,7 +136,7 @@ def test_batch_task_marks_unchanged_data_and_resets_after_failure():
     assert item_5.file_hash == item_3.file_hash
     assert item_5.revision_id is None
 
-    mock_transform_delay.assert_not_called()
+    mock_transform.assert_not_called()
 
 
 @pytest.mark.django_db
@@ -182,7 +183,7 @@ def test_batch_task_restores_hash_chain_for_already_successful_items():
             return_value="deadbeef",
         ),
         patch("requests.get", side_effect=lambda url, *a, **k: _mock_response(_make_payload("A", "2"))),
-        patch.object(PDCTransformHandler.task, "delay") as mock_transform_delay,
+        patch.object(PDCTransformHandler.task, "apply_async") as mock_transform,
     ):
         PDCExposureBatchTask(celery_task=MagicMock()).handle([item_1.pk, item_2.pk])
 
@@ -192,7 +193,7 @@ def test_batch_task_restores_hash_chain_for_already_successful_items():
     assert item_2.source_validation_status == ExtractionData.ValidationStatus.NO_CHANGE
     assert item_2.resp_data.name != item_1.resp_data.name
     assert item_2.revision_id == item_1
-    mock_transform_delay.assert_not_called()
+    mock_transform.assert_not_called()
 
 
 @pytest.mark.django_db
@@ -271,10 +272,12 @@ def test_handle_exposure_list_transforms_once_after_all_batches():
     assert body.task == PDCTransformHandler.task.name
     assert tuple(body.args) == (exp_list_extraction.pk,)
     assert body.immutable
+    assert body.options["queue"] == CeleryQueue.TRANSFORM
     errbacks = body.options["link_error"]
     assert len(errbacks) == 1
     assert errbacks[0]["task"] == PDCTransformHandler.task.name
     assert tuple(errbacks[0]["args"]) == (exp_list_extraction.pk,)
+    assert errbacks[0]["options"]["queue"] == CeleryQueue.TRANSFORM
 
 
 def _make_exposure_list_extraction() -> ExtractionData:
@@ -295,13 +298,13 @@ def test_exposure_list_without_data_still_triggers_transform():
 
     with (
         patch("requests.get", return_value=_mock_response([])),
-        patch.object(PDCTransformHandler.task, "delay") as mock_transform_delay,
+        patch.object(PDCTransformHandler.task, "apply_async") as mock_transform,
     ):
         PDCExtractionV2(MagicMock(), exp_list_extraction.pk).handle()
 
     exp_list_extraction.refresh_from_db()
     assert exp_list_extraction.status == ExtractionData.Status.SUCCESS
-    mock_transform_delay.assert_called_once_with(exp_list_extraction.pk)
+    mock_transform.assert_called_once_with((exp_list_extraction.pk,), queue=CeleryQueue.TRANSFORM)
 
 
 # PDC answers 404 to the exposure list of a hazard that has no exposure data
@@ -314,7 +317,7 @@ def test_exposure_list_404_ends_no_data_without_retry():
 
     with (
         patch("requests.get", return_value=_mock_response(EXPOSURE_LIST_NOT_FOUND, status_code=404)) as mock_get,
-        patch.object(PDCTransformHandler.task, "delay") as mock_transform_delay,
+        patch.object(PDCTransformHandler.task, "apply_async") as mock_transform,
         patch("apps.etl.extraction.sources.base.handler.logger.error") as mock_log_error,
     ):
         PDCExtractionV2.task.apply(args=(exp_list_extraction.pk,))
@@ -326,7 +329,7 @@ def test_exposure_list_404_ends_no_data_without_retry():
     assert exp_list_extraction.source_validation_status == ExtractionData.ValidationStatus.NO_DATA
     assert exp_list_extraction.attempt_no == 0
     assert exp_list_extraction.resp_code == 404
-    mock_transform_delay.assert_called_once_with(exp_list_extraction.pk)
+    mock_transform.assert_called_once_with((exp_list_extraction.pk,), queue=CeleryQueue.TRANSFORM)
 
 
 def _mock_html_response(status_code: int) -> MagicMock:
@@ -352,7 +355,7 @@ def test_exposure_list_error_other_than_pdc_not_found_fails_and_keeps_its_code(r
 
     with (
         patch("requests.get", return_value=response) as mock_get,
-        patch.object(PDCTransformHandler.task, "delay"),
+        patch.object(PDCTransformHandler.task, "apply_async"),
         patch("apps.etl.extraction.sources.base.handler.logger.error") as mock_log_error,
     ):
         PDCExtractionV2.task.apply(args=(exp_list_extraction.pk,))
@@ -588,7 +591,7 @@ def test_exposure_list_404_transforms_with_hazard_data_only():
     with (
         override_settings(TRANSFORM_SUCCESS_RATE=20),
         patch("requests.get", return_value=_mock_response(EXPOSURE_LIST_NOT_FOUND, status_code=404)),
-        patch.object(PDCTransformHandler.task, "delay", side_effect=PDCTransformHandler.task),
+        patch.object(PDCTransformHandler.task, "apply_async", side_effect=lambda args, **_: PDCTransformHandler.task(*args)),
     ):
         PDCExtractionV2.task.apply(args=(exp_list_extraction.pk,))
 

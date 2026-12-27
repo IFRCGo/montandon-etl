@@ -169,13 +169,9 @@ class PyStacLoadDataAdmin(AdminReadOnlyMixin, DjangoQLSearchMixin, admin.ModelAd
         "item_id",
         "item_datetime",
         "item_primary_country",
+        "is_historical",
     )
-    list_filter = (
-        "item_type",
-        "status",
-        "transform_id__extraction_id__source",
-    )
-    list_filter = ("item_type", "status", "transform_id__extraction_id__source")
+    list_filter = ("item_type", "status", "is_historical", "transform_id__extraction_id__source")
     autocomplete_fields = ["transform_id"]
     search_fields = ["transform_id"]
     readonly_fields = ["view_map"]

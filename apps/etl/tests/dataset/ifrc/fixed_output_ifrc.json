@@ -685,7 +685,8 @@
       "item_id": "ifrcevent-event-7215",
       "item_datetime": "2025-04-04T00:00:00Z",
       "item_primary_country": "[\"MMR\"]",
-      "status": 1
+      "status": 1,
+      "is_historical": false
     }
   }
 ]

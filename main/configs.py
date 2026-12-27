@@ -239,6 +239,9 @@ class EtlConfig:
         self.PDC_SENTRY_BASE_URL = self.parse_base_url_required("PDC_SENTRY_BASE_URL")
         self.PDC_SENTRY_AUTHORIZATION_KEY = self.parse_non_empty_value("PDC_SENTRY_AUTHORIZATION_KEY")
         self.PDC_START_DATE = self.parse_date_value_required("PDC_START_DATE")
+        # -- Historical sweeper
+        self.PDC_SWEEP_LIMIT = self.parse_int_value_required("PDC_SWEEP_LIMIT")
+        self.PDC_SWEEP_LOOKBACK_DAYS = self.parse_int_value_required("PDC_SWEEP_LOOKBACK_DAYS")
 
     def get_http_proxy(self) -> dict[str, str] | None:
         if self.REQUESTS_PROXY_HOST:

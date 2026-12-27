@@ -174,3 +174,67 @@ def test_skip_tolerates_duplicate_transforms():
     _transform(older).assert_not_called()
 
     assert Transform.objects.filter(extraction=older, status=Transform.Status.SUCCESS).count() == 1
+
+
+def _make_item_row(exposure_list: ExtractionData, item_id: str = "item-1", is_historical: bool = False, **fields):
+    row = _make_load_row(exposure_list)
+    PyStacLoadData.objects.filter(pk=row.pk).update(item_id=item_id, is_historical=is_historical, **fields)
+    return row.pk
+
+
+def _transform_into_rows(exposure_list: ExtractionData, **row_fields) -> int:
+    """Run the transform with a base handler that writes one load row"""
+    new_rows = []
+
+    def write_row(*_):
+        new_rows.append(_make_item_row(exposure_list, **row_fields))
+        Transform.objects.filter(extraction=exposure_list).update(status=Transform.Status.SUCCESS)
+
+    with patch.object(BaseTransformerHandler, "handle_transformation", side_effect=write_row):
+        PDCTransformHandler.task(exposure_list.pk)
+    return new_rows[0]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "is_new_held, is_old_held, is_deleted",
+    [
+        (False, False, True),
+        (False, True, True),
+        (True, True, True),
+        (True, False, False),  # A live row loads before the held one, and its item is missing in STAC until then
+    ],
+)
+def test_transform_deletes_the_older_pending_row_of_the_same_item(is_new_held, is_old_held, is_deleted):
+    older, newer = _make_fetch(), _make_fetch()
+    old_row = _make_item_row(older, is_historical=is_old_held)
+
+    new_row = _transform_into_rows(newer, is_historical=is_new_held)
+
+    assert set(PyStacLoadData.objects.values_list("pk", flat=True)) == ({new_row} if is_deleted else {old_row, new_row})
+
+
+@pytest.mark.django_db
+def test_transform_keeps_the_rows_it_does_not_replace():
+    older, newer = _make_fetch(), _make_fetch()
+    kept = {
+        _make_item_row(older, item_id="item-2"),
+        _make_item_row(older, collection_id="pdc-hazards"),
+        _make_item_row(older, status=PyStacLoadData.Status.SUCCESS),
+    }
+
+    new_row = _transform_into_rows(newer)
+
+    assert set(PyStacLoadData.objects.values_list("pk", flat=True)) == kept | {new_row}
+
+
+@pytest.mark.django_db
+def test_older_list_that_wins_late_replaces_the_rows_of_the_newer_one():
+    older = _make_fetch()
+    newer = _make_newer_list_without_snapshots("failed snapshots")
+    _make_item_row(newer, is_historical=True)
+    _add_snapshot(older)
+
+    new_row = _transform_into_rows(older, is_historical=True)
+
+    assert list(PyStacLoadData.objects.values_list("pk", flat=True)) == [new_row]
