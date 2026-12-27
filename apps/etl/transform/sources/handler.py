@@ -129,10 +129,13 @@ class BaseTransformerHandler(abc.ABC, typing.Generic[Transformer, TransformerSch
 
             cls.load_stac_item_to_queue(transform_obj, transformed_items)
             summary = transformer.transform_summary
-            transform_obj.metadata["summary"] = {
-                "failed_rows": summary.failed_rows,
-                "total_rows": summary.total_rows,
-                "skipped_rows": summary.skipped_rows,
+            # The Transform row is reused, so the metadata of a previous run is replaced
+            transform_obj.metadata = {
+                "summary": {
+                    "failed_rows": summary.failed_rows,
+                    "total_rows": summary.total_rows,
+                    "skipped_rows": summary.skipped_rows,
+                }
             }
 
             success_percentage = cls.get_success_percentage(summary.failed_rows, summary.skipped_rows, summary.total_rows)
@@ -141,7 +144,8 @@ class BaseTransformerHandler(abc.ABC, typing.Generic[Transformer, TransformerSch
                 transform_obj.mark_as_ended(Transform.Status.SUCCESS, update_fields=["metadata"])
             else:
                 transform_obj.mark_as_ended(Transform.Status.FAILED, update_fields=["metadata"])
-                PyStacLoadData.objects.filter(transform_id=transform_obj).delete()
+                # Only this attempt's rows: the Transform row is reused, so earlier rows come from a previous run
+                PyStacLoadData.objects.filter(transform_id=transform_obj, created_at__gte=transform_obj.started_at).delete()
             logger.info("Transformation ended")
 
             # Clean up tmp files

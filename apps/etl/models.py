@@ -3,6 +3,7 @@ import typing
 from django.contrib.postgres.fields import ArrayField
 from django.contrib.postgres.indexes import GinIndex
 from django.db import models
+from django.db.models.fields.json import KT
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
@@ -47,10 +48,12 @@ class EtlResource(Resource, EtlTraceResource):
     class Meta(Resource.Meta, EtlTraceResource.Meta):
         abstract = True
 
-    def mark_as_started(self):
+    def mark_as_started(self, *, update_fields: list[str] = []):
         self.status = Status.IN_PROGRESS
         self.started_at = timezone.now()
-        self.save(update_fields=["status", "started_at"])
+        # A new attempt has not ended yet; keeping the previous attempt's end would give a negative duration
+        self.ended_at = None
+        self.save(update_fields=["status", "started_at", "ended_at", *update_fields])
 
     def mark_as_ended(
         self,
@@ -212,9 +215,20 @@ class ExtractionData(EtlResource):
             models.Index(fields=["source", "status"]),
             models.Index(fields=["source_validation_status"]),
             models.Index(fields=["parent", "status"]),
+            # Used by PDCTransformHandler.get_same_hazard_exposure_lists
+            models.Index(
+                KT("metadata__exposure_list__hazard_uuid"),
+                name="etl_pdc_list_hazard_uuid_idx",
+                condition=models.Q(source=2),  # Source.PDC
+            ),
         ]
 
     # TODO: We do not need to store URL but we need to store data that can be used to retrigger the data.
+
+    def mark_as_started(self, *, update_fields: list[str] = []):
+        # The response code belongs to one attempt; an attempt that gets no response keeps NULL
+        self.resp_code = None
+        super().mark_as_started(update_fields=["resp_code", *update_fields])
 
 
 # TODO:

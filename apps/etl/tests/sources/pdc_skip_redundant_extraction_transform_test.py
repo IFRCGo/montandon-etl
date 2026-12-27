@@ -77,8 +77,8 @@ def test_batch_task_marks_unchanged_data_and_resets_after_failure():
     # item_1: baseline (A)        -> changed;     revision_id=None
     # item_2: same content (A=T1) -> NO_CHANGE;   revision_id=item_1
     # item_3: content changed (B) -> changed;     revision_id=None
-    # item_4: fetch fails (all retries) -> chain preserved (prev stays item_3)
-    # item_5: same content (B=T3) -> NO_CHANGE;   revision_id=item_3
+    # item_4: fetch fails (all retries) -> chain reset (its content is unknown)
+    # item_5: same content (B=T3) -> changed;     revision_id=None
     item_1 = _make_exposure_detail_extraction("1000")
     item_2 = _make_exposure_detail_extraction("2000")
     item_3 = _make_exposure_detail_extraction("3000")
@@ -126,17 +126,43 @@ def test_batch_task_marks_unchanged_data_and_resets_after_failure():
     assert item_3.source_validation_status != ExtractionData.ValidationStatus.NO_CHANGE
     assert item_3.revision_id is None
 
-    # item_4: fetch failed after all retries; hash chain preserved
+    # item_4: fetch failed after all retries; hash chain reset
     assert item_4.status == ExtractionData.Status.FAILED
 
-    # item_5: same content as item_3, chain preserved through item_4's failure -> NO_CHANGE;
-    # compared against item_3, revision_id points to item_3
+    # item_5: same content as item_3, but the chain was reset by item_4's failure -> changed
     assert item_5.status == ExtractionData.Status.SUCCESS
-    assert item_5.source_validation_status == ExtractionData.ValidationStatus.NO_CHANGE
+    assert item_5.source_validation_status != ExtractionData.ValidationStatus.NO_CHANGE
     assert item_5.file_hash == item_3.file_hash
-    assert item_5.revision_id == item_3
+    assert item_5.revision_id is None
 
     mock_transform_delay.assert_not_called()
+
+
+@pytest.mark.django_db
+def test_failed_snapshot_breaks_the_hash_chain():
+    # A, B (fails), A: the third snapshot is a change from B, so it must be kept
+    items = [_make_exposure_detail_extraction(exposure_id) for exposure_id in ("1000", "2000", "3000")]
+    responses_by_exposure_id = {
+        "1000": _mock_response(_make_payload("A", "1")),
+        "2000": _mock_response({}, status_code=500),
+        "3000": _mock_response(_make_payload("A", "3")),
+    }
+
+    with (
+        patch("requests.get", side_effect=lambda url, *a, **k: responses_by_exposure_id[url.rsplit("/", 1)[-1]]),
+        patch("apps.etl.extraction.sources.pdc.extract.time.sleep"),
+    ):
+        PDCExposureBatchTask(celery_task=MagicMock()).handle([item.pk for item in items])
+
+    for item in items:
+        item.refresh_from_db()
+    assert [item.status for item in items] == [
+        ExtractionData.Status.SUCCESS,
+        ExtractionData.Status.FAILED,
+        ExtractionData.Status.SUCCESS,
+    ]
+    assert items[2].source_validation_status != ExtractionData.ValidationStatus.NO_CHANGE
+    assert items[2].revision_id is None
 
 
 @pytest.mark.django_db
@@ -205,6 +231,23 @@ def test_handle_exposure_list_skips_when_all_children_already_succeeded():
 
 
 @pytest.mark.django_db
+def test_rerun_of_a_finished_exposure_list_does_not_fetch_it_again():
+    exp_list_extraction = _make_exposure_list_extraction()
+    exp_list_extraction.resp_data.save("exposure_list.json", ContentFile(json.dumps(["1000"]).encode()))
+    exp_list_extraction.mark_as_ended(ExtractionData.Status.SUCCESS)
+
+    with (
+        patch("requests.get", return_value=_mock_response(["1000"])) as mock_get,
+        patch("apps.etl.extraction.sources.pdc.extract.chord"),
+    ):
+        PDCExtractionV2(MagicMock(), exp_list_extraction.pk).handle()
+
+    mock_get.assert_not_called()
+    exp_list_extraction.refresh_from_db()
+    assert exp_list_extraction.status == ExtractionData.Status.SUCCESS
+
+
+@pytest.mark.django_db
 def test_handle_exposure_list_transforms_once_after_all_batches():
     exp_list_extraction = _make_exposure_list_extraction()
     exp_list_extraction.resp_data.save("exposure_list.json", ContentFile(json.dumps(["1000", "2000", "3000"]).encode()))
@@ -259,6 +302,67 @@ def test_exposure_list_without_data_still_triggers_transform():
     exp_list_extraction.refresh_from_db()
     assert exp_list_extraction.status == ExtractionData.Status.SUCCESS
     mock_transform_delay.assert_called_once_with(exp_list_extraction.pk)
+
+
+# PDC answers 404 to the exposure list of a hazard that has no exposure data
+EXPOSURE_LIST_NOT_FOUND = {"status": "NOT_FOUND", "message": f"Hazard uuid {{{HAZARD_UUID}}} not found."}
+
+
+@pytest.mark.django_db
+def test_exposure_list_404_ends_no_data_without_retry():
+    exp_list_extraction = _make_exposure_list_extraction()
+
+    with (
+        patch("requests.get", return_value=_mock_response(EXPOSURE_LIST_NOT_FOUND, status_code=404)) as mock_get,
+        patch.object(PDCTransformHandler.task, "delay") as mock_transform_delay,
+        patch("apps.etl.extraction.sources.base.handler.logger.error") as mock_log_error,
+    ):
+        PDCExtractionV2.task.apply(args=(exp_list_extraction.pk,))
+
+    assert mock_get.call_count == 1
+    mock_log_error.assert_not_called()
+    exp_list_extraction.refresh_from_db()
+    assert exp_list_extraction.status == ExtractionData.Status.SUCCESS
+    assert exp_list_extraction.source_validation_status == ExtractionData.ValidationStatus.NO_DATA
+    assert exp_list_extraction.attempt_no == 0
+    assert exp_list_extraction.resp_code == 404
+    mock_transform_delay.assert_called_once_with(exp_list_extraction.pk)
+
+
+def _mock_html_response(status_code: int) -> MagicMock:
+    response = MagicMock()
+    response.status_code = status_code
+    response.content = b"<html><body><h1>HTTP Status 404 - Not Found</h1></body></html>"
+    response.headers = {"Content-Type": "text/html"}
+    response.raise_for_status.side_effect = requests.HTTPError(response=response)
+    return response
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "response",
+    [
+        _mock_html_response(404),  # not from the PDC app (eg: a proxy or a restarting server)
+        _mock_response({"status": "ERROR"}, status_code=404),
+        _mock_response({"status": "ERROR"}, status_code=500),
+    ],
+)
+def test_exposure_list_error_other_than_pdc_not_found_fails_and_keeps_its_code(response):
+    exp_list_extraction = _make_exposure_list_extraction()
+
+    with (
+        patch("requests.get", return_value=response) as mock_get,
+        patch.object(PDCTransformHandler.task, "delay"),
+        patch("apps.etl.extraction.sources.base.handler.logger.error") as mock_log_error,
+    ):
+        PDCExtractionV2.task.apply(args=(exp_list_extraction.pk,))
+
+    assert mock_get.call_count > 1  # retried
+    assert mock_log_error.called == (response.status_code == 404)
+    exp_list_extraction.refresh_from_db()
+    assert exp_list_extraction.status == ExtractionData.Status.FAILED
+    assert exp_list_extraction.source_validation_status != ExtractionData.ValidationStatus.NO_DATA
+    assert exp_list_extraction.resp_code == response.status_code
 
 
 def _make_transform_ready_hazard(
@@ -354,6 +458,10 @@ def test_transform_creates_event_and_hazard_once_for_all_snapshots():
         ]
     )
 
+    # The unchanged snapshot points to the snapshot it repeats, same as the batch task does
+    details[1].revision_id = details[3]
+    details[1].save(update_fields=["revision_id"])
+
     with override_settings(TRANSFORM_SUCCESS_RATE=20):
         # NOTE: Transform of an EXPOSURE_DETAIL (eg: retrigger of older transforms) resolves to its EXPOSURE_LIST
         PDCTransformHandler.task(details[0].pk)
@@ -391,3 +499,103 @@ def test_transform_creates_event_and_hazard_once_for_all_snapshots():
     assert len(rows_after[PyStacLoadData.ItemType.EVENT]) == 1
     assert len(rows_after[PyStacLoadData.ItemType.HAZARD]) == 1
     assert sorted(row.item_id for row in rows_after[PyStacLoadData.ItemType.IMPACT]) == sorted(impact_ids)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("polygon", ["valid", "failed", "no_data", "empty_file", "missing"])
+def test_transform_does_not_need_the_polygon(polygon):
+    from django.test import override_settings
+
+    from apps.etl.models import PyStacLoadData, Transform
+
+    exp_list_extraction, _ = _make_transform_ready_hazard(
+        [("1000", 1751032100.0, ExtractionData.Status.SUCCESS, ExtractionData.ValidationStatus.NO_VALIDATION)]
+    )
+    geo_extraction = ExtractionData.objects.get(metadata__type=PDCExtractionMetaDataType.POLYGON)
+    match polygon:
+        case "failed":
+            geo_extraction.mark_as_ended(ExtractionData.Status.FAILED)
+        case "no_data":
+            geo_extraction.resp_data = None
+            geo_extraction.save(update_fields=["resp_data"])
+        case "empty_file":
+            geo_extraction.resp_data.save("geo.json", ContentFile(b""))
+        case "missing":
+            geo_extraction.delete()
+
+    with override_settings(TRANSFORM_SUCCESS_RATE=20):
+        PDCTransformHandler.task(exp_list_extraction.pk)
+
+    assert Transform.objects.get().status == Transform.Status.SUCCESS
+    for item_type in PyStacLoadData.ItemType.EVENT, PyStacLoadData.ItemType.HAZARD, PyStacLoadData.ItemType.IMPACT:
+        assert PyStacLoadData.objects.filter(item_type=item_type).exists()
+
+    has_map = any("Maps" in row.item["assets"] for row in PyStacLoadData.objects.all())
+    if polygon == "valid":
+        assert has_map
+    elif polygon != "empty_file":
+        assert not has_map
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("failure", ["geocoder_down", "hazard_missing_from_page"])
+def test_failed_retransform_keeps_the_pending_items(failure):
+    from apps.etl.models import PyStacLoadData, Transform
+
+    exp_list_extraction, _ = _make_transform_ready_hazard([])
+    PDCTransformHandler.task(exp_list_extraction.pk)
+    pending_ids = set(PyStacLoadData.objects.values_list("id", flat=True))
+    assert len(pending_ids) == 2  # event and hazard
+
+    if failure == "geocoder_down":
+        with patch("pystac_monty.geocoding.requests.get", side_effect=requests.ConnectionError("down")):
+            PDCTransformHandler.task(exp_list_extraction.pk)
+    else:
+        exp_list_extraction.parent.resp_data.save("hazard.json", ContentFile(b"[]"))
+        PDCTransformHandler.task(exp_list_extraction.pk)
+
+    assert Transform.objects.get().status == Transform.Status.FAILED
+    assert set(PyStacLoadData.objects.values_list("id", flat=True)) == pending_ids
+
+
+@pytest.mark.django_db
+def test_transform_removes_the_note_of_an_earlier_skip():
+    from apps.etl.models import Transform
+
+    exp_list_extraction, _ = _make_transform_ready_hazard([])
+    Transform.objects.create(
+        extraction=exp_list_extraction,
+        trace_id=exp_list_extraction.trace_id,
+        metadata={"skipped": {"reason": "other_exposure_list", "exposure_list_id": 1}},
+    )
+
+    PDCTransformHandler.task(exp_list_extraction.pk)
+
+    assert set(Transform.objects.get().metadata) == {"summary"}
+
+
+@pytest.mark.django_db
+def test_exposure_list_404_transforms_with_hazard_data_only():
+    from django.test import override_settings
+
+    from apps.etl.models import PyStacLoadData, Transform
+
+    exp_list_extraction, _ = _make_transform_ready_hazard([])
+    exp_list_extraction.resp_data = None
+    exp_list_extraction.status = ExtractionData.Status.PENDING
+    exp_list_extraction.save(update_fields=["resp_data", "status"])
+
+    with (
+        override_settings(TRANSFORM_SUCCESS_RATE=20),
+        patch("requests.get", return_value=_mock_response(EXPOSURE_LIST_NOT_FOUND, status_code=404)),
+        patch.object(PDCTransformHandler.task, "delay", side_effect=PDCTransformHandler.task),
+    ):
+        PDCExtractionV2.task.apply(args=(exp_list_extraction.pk,))
+
+    exp_list_extraction.refresh_from_db()
+    assert exp_list_extraction.status == ExtractionData.Status.SUCCESS
+    assert exp_list_extraction.source_validation_status == ExtractionData.ValidationStatus.NO_DATA
+    assert Transform.objects.get().status == Transform.Status.SUCCESS
+    assert sorted(PyStacLoadData.objects.values_list("item_type", flat=True)) == sorted(
+        [PyStacLoadData.ItemType.EVENT, PyStacLoadData.ItemType.HAZARD]
+    )

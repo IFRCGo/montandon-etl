@@ -6,4 +6,4 @@ cd "$ROOT_DIR"
 
 ./manage.py wait_for_resources --db --cache --celery-broker
 
-pytest --cov-report term --cov=apps apps/etl/tests/sources/*.py
+pytest --cov-report term --cov=apps apps main

@@ -6,7 +6,9 @@ import typing
 from enum import Enum
 
 import pydantic
+import requests
 from celery import chord, group
+from celery.exceptions import Retry, SoftTimeLimitExceeded
 
 from apps.etl.extraction.sources.base.handler import BaseExtractionV2, NoDataException
 from apps.etl.models import ExtractionData, HazardType
@@ -52,6 +54,27 @@ class Restriction(pydantic.BaseModel):
     categoryId: typing.Literal["EVENT", "EXCERCISE", "RESPONSE", "OTHER"] | None = None
 
 
+def _is_pdc_hazard_not_found(response: requests.Response | None) -> bool:
+    """PDC's own answer for a hazard without exposure data: a 404 with a JSON body
+    {"status": "NOT_FOUND", "message": "Hazard uuid {...} not found."}.
+
+    Any other 404 (eg: an HTML error page from a proxy, or from PDC's server while it restarts)
+    is not from the PDC app, so it is a failure and the row is retried.
+    """
+    if response is None or response.status_code != 404:
+        return False
+    try:
+        body = json.loads(response.content)
+    except ValueError:
+        return False
+    return isinstance(body, dict) and body.get("status") == "NOT_FOUND"
+
+
+# Sent with every search page, so pages don't skip or repeat hazards. hazardId breaks ties between hazards with
+# the same createDate. Not kept in the row metadata: jsonb doesn't keep the key order, which sets the sort priority.
+PDC_HAZARD_ORDER = {"orderlist": {"createDate": "ASC", "hazardId": "ASC"}}
+
+
 class PdcHazardInputMetadata(pydantic.BaseModel):
     pagination: Pagination
     restrictions: typing.List[typing.List[Restriction]]
@@ -71,7 +94,10 @@ class PdcHazardMetadata(pydantic.BaseModel):
 class PDCExtractionMetadata(pydantic.BaseModel):
     url: str
     type: PDCExtractionMetaDataType
-    is_historical: bool = False  # FIXME : remove this in future, Added due to request from PDC team (delay of 5 seconds)
+    # Set for historical backfills. Used to:
+    # - keep backfill rows out of the daily cron's start date (see extract_and_transform_pdc_latest_data)
+    # - pause between requests. FIXME: remove the pause in future, added due to request from PDC team (delay of 5 seconds)
+    is_historical: bool = False
     exposure_detail: typing.Optional[PdcExposureMetadata] = None
     hazard: typing.Optional[PdcHazardInputMetadata] = None
     exposure_list: typing.Optional[PDCExposurelistMetadata] = None
@@ -125,11 +151,23 @@ class PDCExtractionV2(BaseExtractionV2[PDCExtractionMetadata]):
     # hammering the source API. Latest/cron extractions are not throttled.
     HISTORICAL_REQUEST_DELAY = 5
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Read here because handle() marks the row IN_PROGRESS before handle_extract runs. A re-run (retrigger,
+        # redelivery, sweeper) uses it to skip what is already fetched: each fetch costs a PDC request and makes a
+        # newer copy of the hazard's data
+        self.status_before_run = self.extraction_object.status
+
     @typing.override
     def _extraction_fetch_url(self, *args, **kwargs) -> bool:
         if self.extraction_metadata.is_historical:
             time.sleep(self.HISTORICAL_REQUEST_DELAY)
         return super()._extraction_fetch_url(*args, **kwargs)
+
+    @typing.override
+    def _is_expected_not_found(self, response: requests.Response) -> bool:
+        is_exposure_list = self.extraction_metadata.type == PDCExtractionMetaDataType.EXPOSURE_LIST
+        return is_exposure_list and _is_pdc_hazard_not_found(response)
 
     @classmethod
     def _get_request_headers(cls, headers: dict[str, typing.Any] | None = None) -> dict[str, str]:
@@ -148,29 +186,39 @@ class PDCExtractionV2(BaseExtractionV2[PDCExtractionMetadata]):
     def handle_type_hazard(self, retrigger: bool, failed_int: int | None):
         extraction_status = self._extraction_fetch_url(
             self.extraction_metadata.url,
-            data=json.dumps(self.extraction_metadata.hazard.model_dump(exclude={"prev_hazard_page_obj_id"})),  # type: ignore
+            data=json.dumps(
+                {
+                    **self.extraction_metadata.hazard.model_dump(exclude={"prev_hazard_page_obj_id"}),  # type: ignore[union-attr]
+                    "order": PDC_HAZARD_ORDER,
+                }
+            ),
             headers=self._get_request_headers(),
             method="post",
         )
+        # Raised so the row is retried and ends FAILED: a SUCCESS page without data has no hazards and no next page
         if not extraction_status:
-            logger.warning(
-                "Failed to extract data",
-                extra=log_extra({"source": self.source_enum, "extraction": self.extraction_object}),
-            )
+            raise requests.RequestException(f"Hazard page returned HTTP {self.extraction_object.resp_code}")
+
+        # 204 No Content is a page with no hazards, like a 200 with []
+        if self.extraction_object.resp_code == 204:
             return
 
         if not self.extraction_object.resp_data:
-            logger.warning(
-                "Response data object is not available",
-                extra=log_extra({"source": self.source_enum, "extraction": self.extraction_object}),
-            )
-            return
+            raise requests.RequestException("Hazard page response has no data")
         response_data = json.loads(self.extraction_object.resp_data.read())
         if response_data and len(response_data) == 100:
             next_page = self.extraction_metadata.hazard.pagination.page + 1  # type: ignore[union-attr]
-            next_page_extraction = self._find_existing_child(
-                metadata__type=PDCExtractionMetaDataType.HAZARD,
-                metadata__hazard__pagination__page=next_page,
+            # Next pages have no parent; they point back to this page instead. A next page is always created after
+            # its page, and the newest one is reused if a race made two
+            next_page_extraction = (
+                ExtractionData.objects.filter(
+                    source=self.source_enum,
+                    id__gt=self.extraction_object.id,
+                    metadata__type=PDCExtractionMetaDataType.HAZARD,
+                    metadata__hazard__prev_hazard_page_obj_id=self.extraction_object.id,
+                )
+                .order_by("-id")
+                .first()
             )
             if next_page_extraction is None:
                 data = self.extraction_metadata.hazard.model_copy(deep=True)  # type: ignore[union-attr]
@@ -242,11 +290,17 @@ class PDCExtractionV2(BaseExtractionV2[PDCExtractionMetadata]):
             chord(geo_objects)(group(hazard_extraction_objects))
 
     def handle_exposure_list(self, retrigger: bool, failed_int: int | None):
-        if self.extraction_object.status != ExtractionData.Status.SUCCESS:
-            self._extraction_fetch_url(
-                self.extraction_metadata.url,
-                headers=self._get_request_headers(),
-            )
+        # A SUCCESS row without a stored file is fetched again: there is nothing to transform
+        if self.status_before_run != ExtractionData.Status.SUCCESS or not self.extraction_object.resp_data:
+            try:
+                self._extraction_fetch_url(
+                    self.extraction_metadata.url,
+                    headers=self._get_request_headers(),
+                )
+            except requests.HTTPError as e:
+                if _is_pdc_hazard_not_found(e.response):
+                    raise NoDataException from e
+                raise
 
         if not self.extraction_object.resp_data:
             raise NoDataException
@@ -311,8 +365,20 @@ class PDCExtractionV2(BaseExtractionV2[PDCExtractionMetadata]):
     def handle_extract_error(self, exc: Exception):
         try:
             return super().handle_extract_error(exc)
+        except Retry:
+            # Celery schedules the retry (the row is ON_RETRY)
+            raise
+        except Exception:
+            # The polygon is optional for the transform (map asset only). Raising here breaks the
+            # page's chord, so none of its exposure lists would run.
+            if self.extraction_metadata.type != PDCExtractionMetaDataType.POLYGON:
+                raise
+            logger.exception(
+                "Polygon extraction failed",
+                extra=log_extra({"source": self.source_enum, "extraction": self.extraction_object.pk}),
+            )
         finally:
-            # Exposure list is not available (no data / failed): still transform using hazard data only.
+            # A failed or empty exposure list still transforms with the hazard data only, but not while a retry is pending
             if (
                 self.extraction_metadata.type == PDCExtractionMetaDataType.EXPOSURE_LIST
                 and self.extraction_object.status != ExtractionData.Status.ON_RETRY
@@ -382,6 +448,18 @@ class PDCExposureBatchTask:
         self.celery_task = celery_task
 
     def handle(self, extraction_pks: list[int]):
+        try:
+            self._process(extraction_pks)
+        except SoftTimeLimitExceeded:
+            # Stop before the hard limit kills the task. Mark everything unfinished as FAILED so that it can be
+            # retriggered (IN_PROGRESS and PENDING rows are not).
+            ExtractionData.objects.filter(
+                pk__in=extraction_pks,
+                status__in=[ExtractionData.Status.PENDING, ExtractionData.Status.IN_PROGRESS],
+            ).update(status=ExtractionData.Status.FAILED)
+            raise
+
+    def _process(self, extraction_pks: list[int]):
         prev_hash: str | None = None
         prev_success_extraction_obj: ExtractionData | None = None
         last_extraction_obj: ExtractionData | None = None
@@ -411,7 +489,15 @@ class PDCExposureBatchTask:
             for attempt in range(PDCExposureBatchTask.BATCH_ITEM_MAX_RETRIES + 1):
                 try:
                     fetcher.handle_exposure_detail()
+                    # Read before the row is SUCCESS, because a SUCCESS snapshot isn't fetched again. A missing or
+                    # unreadable body raises, so it is retried like a failed request
+                    with extraction_obj.resp_data.open("rb") as f:
+                        current_hash = PDCExposureBatchTask.compute_exposure_detail_hash(f.read())
                     break
+                except SoftTimeLimitExceeded:
+                    # Not retried like other errors: retrying keeps the task running until the hard time limit kills
+                    # it, before handle() can mark the unfinished snapshots FAILED
+                    raise
                 except Exception:
                     if attempt < PDCExposureBatchTask.BATCH_ITEM_MAX_RETRIES:
                         delay = RetryableTask.exponential_backoff_with_jitter(attempt)
@@ -426,29 +512,20 @@ class PDCExposureBatchTask:
                         time.sleep(delay)
                     else:
                         logger.exception(
-                            "ExposureDetail %s failed after %d attempts, preserving hash chain",
+                            "ExposureDetail %s failed after %d attempts",
                             pk,
                             PDCExposureBatchTask.BATCH_ITEM_MAX_RETRIES + 1,
                             extra=log_extra({"source": ExtractionData.Source.PDC}),
                         )
                         extraction_obj.mark_as_ended(ExtractionData.Status.FAILED, update_fields=["metadata"])
             else:
-                # All retries exhausted — skip to next item, keep prev_hash/prev_extraction_obj
-                # intact so the next successful item still compares against the last known state.
-                last_extraction_obj = extraction_obj
-                continue
-
-            extraction_obj.mark_as_ended(ExtractionData.Status.SUCCESS, update_fields=["metadata"])
-
-            if not extraction_obj.resp_data:
-                # No exposure detail data; nothing to compare or transform for this snapshot.
+                # All retries exhausted: the failed item's content is unknown, so the next item is never NO_CHANGE
                 prev_hash = None
                 prev_success_extraction_obj = None
                 last_extraction_obj = extraction_obj
                 continue
 
-            with extraction_obj.resp_data.open("rb") as f:
-                current_hash = PDCExposureBatchTask.compute_exposure_detail_hash(f.read())
+            extraction_obj.mark_as_ended(ExtractionData.Status.SUCCESS, update_fields=["metadata"])
 
             extraction_obj.file_hash = current_hash
             if prev_hash is not None and current_hash == prev_hash:
