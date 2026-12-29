@@ -1540,8 +1540,8 @@ metadata:
   name: monty-autoscaler-pdc-historical-extraction
 spec:
   cooldownPeriod: 30
-  maxReplicaCount: 2
-  minReplicaCount: 2
+  maxReplicaCount: 4
+  minReplicaCount: 1
   pollingInterval: 5
   scaleTargetRef:
     name: 'monty-etl-worker-pdc-historical-extraction'
@@ -1551,7 +1551,7 @@ spec:
     metadata:
       mode: QueueLength
       queueName: pdc-historical-extraction
-      value: "1000"
+      value: "100"
       vhostName: celery
     type: rabbitmq
 ---
@@ -1576,7 +1576,7 @@ spec:
     metadata:
       mode: QueueLength
       queueName: pdc-historical-transform
-      value: "1000"
+      value: "100"
       vhostName: celery
     type: rabbitmq
 ---
