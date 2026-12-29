@@ -385,8 +385,8 @@ app:
         scaleTargetRef:
           name: '{{ include "banjo.fullname" $ }}-worker-pdc-historical-extraction'
         # Each worker process pauses between its PDC requests, so the replica count sets the total request rate
-        minReplicaCount: 2
-        maxReplicaCount: 2
+        minReplicaCount: 1
+        maxReplicaCount: 4
         pollingInterval: 5
         cooldownPeriod: 30
         triggers:
@@ -396,7 +396,7 @@ app:
               # NOTE: Keep in sync with CELERY_RABBITMQ_VHOST
               vhostName: celery
               mode: QueueLength
-              value: "1000"
+              value: "100"
             authenticationRef:
               name: keda-trigger-auth-rabbitmq-conn
 
@@ -421,6 +421,6 @@ app:
               # NOTE: Keep in sync with CELERY_RABBITMQ_VHOST
               vhostName: celery
               mode: QueueLength
-              value: "1000"
+              value: "100"
             authenticationRef:
               name: keda-trigger-auth-rabbitmq-conn
