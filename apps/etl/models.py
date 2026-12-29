@@ -3,7 +3,7 @@ import typing
 from django.contrib.postgres.fields import ArrayField
 from django.contrib.postgres.indexes import GinIndex
 from django.db import models
-from django.db.models.fields.json import KT
+from django.db.models.fields.json import KT, KeyTransform
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
@@ -220,6 +220,14 @@ class ExtractionData(EtlResource):
                 KT("metadata__exposure_list__hazard_uuid"),
                 name="etl_pdc_list_hazard_uuid_idx",
                 condition=models.Q(source=2),  # Source.PDC
+            ),
+            # Used by CharterExtraction._fetch_s3_file to find a prior extraction with the same URL + ETag.
+            # KeyTransform (->) and not KT (->>), as that is what the metadata__url="..." lookups compile to
+            models.Index(
+                KeyTransform("url", "metadata"),
+                KeyTransform("s3_etag", "metadata"),
+                name="etl_charter_url_etag_idx",
+                condition=models.Q(source=15),  # Source.DISASTERCHARTER
             ),
         ]
 
